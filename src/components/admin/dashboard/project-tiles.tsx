@@ -125,7 +125,7 @@ export function ProjectTiles() {
       {tiles.length === 0 ? (
         <p className="text-text-muted text-sm">No projects yet.</p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-3">
           {tiles.map(tile => (
             <Tile
               key={tile.key}
@@ -182,13 +182,13 @@ function Tile({
 
   const body = (
     <>
-      <div className="absolute top-2 right-2">
+      <div className="absolute top-1 right-1">
         {!editing && hasAccess && (
           <button
             onClick={e => { e.preventDefault(); e.stopPropagation(); onToggleHints(); }}
             title="Sign-in hints"
             aria-label="Sign-in hints"
-            className="shrink-0 w-7 h-7 rounded-full grid place-items-center text-text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
+            className="shrink-0 w-6 h-6 rounded-full grid place-items-center text-text-muted hover:text-foreground hover:bg-white/10 transition-colors"
           >
             <InfoIcon className="w-4 h-4" />
           </button>
@@ -198,10 +198,10 @@ function Tile({
             onClick={e => { e.preventDefault(); e.stopPropagation(); onEditAccess(); }}
             title="Sign-in hints"
             aria-label="Edit sign-in hints"
-            className={`shrink-0 w-7 h-7 rounded-full grid place-items-center transition-colors ${
+            className={`shrink-0 w-6 h-6 rounded-full grid place-items-center transition-colors ${
               hasAccess
                 ? 'text-accent hover:bg-accent/10'
-                : 'text-text-muted hover:text-foreground hover:bg-surface-hover'
+                : 'text-text-muted hover:text-foreground hover:bg-white/10'
             }`}
           >
             <PersonIcon className="w-4 h-4" />
@@ -212,23 +212,28 @@ function Tile({
       {/* The mark, then the address. Nothing else: this is a row of
           shortcuts, and a shortcut that needs a sentence to explain itself
           is not doing its job. The name is the tooltip. */}
-      <div className="flex-1 grid place-items-center px-2">
-        <Logo tile={tile} />
-      </div>
+      <Logo tile={tile} />
 
-      <div className="flex items-center justify-center gap-1.5 min-w-0">
+      <div className="flex items-center justify-center gap-1.5 w-full min-w-0">
         <span
           title={tile.published ? 'Published' : 'Not published'}
           className={`w-1.5 h-1.5 rounded-full shrink-0 ${tile.published ? 'bg-emerald-500' : 'bg-text-muted/40'}`}
         />
-        <span className="text-xs text-text-muted truncate">{addressOf(tile)}</span>
+        <span className="text-[11px] text-text-muted truncate">{addressOf(tile)}</span>
       </div>
     </>
   );
 
+  // The ground is the project's own colour, at a tenth: enough to tell two
+  // tiles apart across the room, not enough to fight the mark sitting on it.
+  // A project with no sampled colour keeps the plain surface.
+  const ground = tile.brandColor
+    ? { backgroundColor: `${tile.brandColor}1a`, borderColor: `${tile.brandColor}40` }
+    : undefined;
+
   const shell =
-    'relative flex flex-col items-stretch gap-2 p-3 rounded-xl bg-surface border border-border ' +
-    'transition-all aspect-[4/3]';
+    'relative flex flex-col items-center justify-center gap-2 px-2 py-3 rounded-xl ' +
+    'bg-surface border border-border transition-all';
 
   return (
     <div className="relative">
@@ -239,6 +244,7 @@ function Tile({
           onDragOver={e => e.preventDefault()}
           onDrop={e => { e.preventDefault(); onDrop(); }}
           title={tile.name}
+          style={ground}
           className={`${shell} cursor-grab active:cursor-grabbing hover:border-accent/50`}
         >
           {body}
@@ -249,12 +255,13 @@ function Tile({
           target="_blank"
           rel="noreferrer noopener"
           title={tile.name}
-          className={`${shell} hover:bg-surface-hover hover:border-accent/40`}
+          style={ground}
+          className={`${shell} hover:brightness-125 hover:border-accent/40`}
         >
           {body}
         </a>
       ) : (
-        <Link href={href} title={tile.name} className={`${shell} hover:bg-surface-hover hover:border-accent/40`}>
+        <Link href={href} title={tile.name} style={ground} className={`${shell} hover:brightness-125 hover:border-accent/40`}>
           {body}
         </Link>
       )}
@@ -292,7 +299,7 @@ function Logo({ tile }: { tile: DashboardTile }) {
     // flat marks; without a plate the flat ones dissolve into the tile and the
     // row stops looking like a row.
     return (
-      <span className="w-14 h-14 rounded-xl grid place-items-center bg-white/[0.06] border border-white/10 p-2 shrink-0">
+      <span className="w-12 h-12 rounded-xl grid place-items-center bg-white/10 border border-white/10 p-1.5 shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={tile.logo} alt="" className="max-w-full max-h-full object-contain" />
       </span>
@@ -306,7 +313,7 @@ function Logo({ tile }: { tile: DashboardTile }) {
     .join('')
     .toUpperCase();
   return (
-    <span className="w-14 h-14 rounded-xl grid place-items-center bg-white/[0.06] border border-white/10 text-text-muted text-lg font-semibold shrink-0">
+    <span className="w-12 h-12 rounded-xl grid place-items-center bg-white/10 border border-white/10 text-text-muted text-base font-semibold shrink-0">
       {initials}
     </span>
   );

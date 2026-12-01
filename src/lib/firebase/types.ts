@@ -661,6 +661,9 @@ export interface Project {
   security?: ProjectSecurity;
   /// How to sign in. Hints only — see `ProjectAccess`.
   access?: ProjectAccess;
+  /// The project's own colour, sampled from its logo by
+  /// `scripts/sample-brand-colours.ts` rather than chosen by eye.
+  brandColor?: string;
   /// Whether this gets a shortcut tile on the admin dashboard.
   ///
   /// Separate from `portfolio.published`, which is about the public site.
@@ -709,6 +712,7 @@ export interface ProjectInput {
   operations: ProjectOperations;
   security?: ProjectSecurity;
   access?: ProjectAccess;
+  brandColor?: string;
   showOnDashboard?: boolean;
   startDate?: string; // ISO string for form input
   endDate?: string;

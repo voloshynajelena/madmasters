@@ -75,6 +75,7 @@ export async function GET() {
       url: liveUrl(data),
       components: (data.components ?? []).map((c: any) => ({ kind: c.kind, name: c.name })),
       access: data.access,
+      brandColor: data.brandColor,
       published: Boolean(portfolio.published && !portfolio.hidden),
     };
   });

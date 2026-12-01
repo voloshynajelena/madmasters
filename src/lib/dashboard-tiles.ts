@@ -21,5 +21,8 @@ export interface DashboardTile {
     vault?: string;
     notes?: string;
   };
+  /// Sampled from the logo, used as the tile's ground. Absent for a project
+  /// whose mark has no colour worth naming — the tile stays neutral then.
+  brandColor?: string;
   published: boolean;
 }

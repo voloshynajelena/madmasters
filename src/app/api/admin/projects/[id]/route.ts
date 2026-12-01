@@ -196,6 +196,7 @@ const projectUpdateSchema = z.object({
   operations: operationsSchema.optional(),
   security: securitySchema.nullable(),
   access: accessSchema.optional(),
+  brandColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   showOnDashboard: z.boolean().optional(),
   startDate: z.string().optional().nullable(),
   endDate: z.string().optional().nullable(),
