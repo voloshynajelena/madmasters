@@ -124,6 +124,8 @@ interface ProjectFormData {
     vault: string;
     notes: string;
   };
+  /// Whether it gets a shortcut tile on the admin dashboard.
+  showOnDashboard: boolean;
   documentation: {
     envVarsTemplate: string;
     databaseSchema: string;
@@ -208,6 +210,7 @@ const defaultFormData: ProjectFormData = {
     vault: '',
     notes: '',
   },
+  showOnDashboard: false,
   documentation: {
     envVarsTemplate: '## Environment Variables\n\n```bash\n# apps/api/.env.example\nDATABASE_URL=\nAPI_KEY=\n\n# apps/web/.env.example\nNEXT_PUBLIC_API_URL=\n```',
     databaseSchema: '## Database Schema\n\nDescribe the database structure, relationships, and any ERD links.',
@@ -258,6 +261,7 @@ export function ProjectForm({ initialData, mode }: Props) {
     operations: { ...defaultFormData.operations, ...initialData?.operations },
     security: { ...defaultFormData.security, ...initialData?.security },
     access: { ...defaultFormData.access, ...initialData?.access },
+    showOnDashboard: initialData?.showOnDashboard ?? false,
     documentation: { ...defaultFormData.documentation, ...initialData?.documentation },
     portfolio: { ...defaultFormData.portfolio, ...initialData?.portfolio },
   });
@@ -1942,6 +1946,22 @@ export function ProjectForm({ initialData, mode }: Props) {
               part somebody opens the page for. It is the same data the
               dashboard tile shows behind its info icon — one record, two
               places to read it. */}
+          <label className="flex items-start gap-3 pb-6 border-b border-white/10 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={formData.showOnDashboard}
+              onChange={e => setFormData(prev => ({ ...prev, showOnDashboard: e.target.checked }))}
+              className="accent-[#ff6b35] w-4 h-4 mt-0.5"
+            />
+            <span>
+              <span className="block text-sm font-medium text-white">Show on the dashboard</span>
+              <span className="block text-sm text-white/50">
+                A shortcut tile straight to this project. Separate from publishing it on the
+                public site — the two answer different questions.
+              </span>
+            </span>
+          </label>
+
           <div className="pb-6 border-b border-white/10 space-y-4">
             <div>
               <h2 className="text-lg font-semibold text-white">How to sign in</h2>

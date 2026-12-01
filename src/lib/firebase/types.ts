@@ -661,6 +661,14 @@ export interface Project {
   security?: ProjectSecurity;
   /// How to sign in. Hints only — see `ProjectAccess`.
   access?: ProjectAccess;
+  /// Whether this gets a shortcut tile on the admin dashboard.
+  ///
+  /// Separate from `portfolio.published`, which is about the public site.
+  /// The two answer different questions — the fifteen finished client sites
+  /// belong in the knowledge base and on nobody's dashboard — and tying the
+  /// tiles to publication would have meant choosing between a cluttered
+  /// dashboard and a smaller public portfolio.
+  showOnDashboard?: boolean;
 
   // Dates
   startDate?: Timestamp;
@@ -701,6 +709,7 @@ export interface ProjectInput {
   operations: ProjectOperations;
   security?: ProjectSecurity;
   access?: ProjectAccess;
+  showOnDashboard?: boolean;
   startDate?: string; // ISO string for form input
   endDate?: string;
 }

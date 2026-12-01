@@ -205,6 +205,7 @@ const projectSchema = z.object({
   operations: operationsSchema,
   security: securitySchema,
   access: accessSchema.optional(),
+  showOnDashboard: z.boolean().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
 });

@@ -60,7 +60,10 @@ export async function GET() {
     db.collection('settings').doc(ORDER_DOC).get(),
   ]);
 
-  const tiles: DashboardTile[] = snapshot.docs.map(doc => {
+  // Only what has been chosen. Twenty-five tiles is a list, not a set of
+  // shortcuts, and the fifteen finished client sites belong in the knowledge
+  // base rather than one click from the dashboard.
+  const tiles: DashboardTile[] = snapshot.docs.filter(d => d.data().showOnDashboard === true).map(doc => {
     const data = doc.data();
     const portfolio = data.portfolio ?? {};
     return {

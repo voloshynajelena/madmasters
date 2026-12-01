@@ -298,13 +298,15 @@ function Tile({
 
 function Logo({ tile }: { tile: DashboardTile }) {
   if (tile.logo) {
-    // eslint-disable-next-line @next/next/no-img-element
+    // A plate behind the mark, with padding, rather than the image filling the
+    // box. Half of these are app icons with their own background and half are
+    // flat marks; without a plate the flat ones dissolve into the tile and the
+    // row stops looking like a row.
     return (
-      <img
-        src={tile.logo}
-        alt=""
-        className="w-10 h-10 rounded-lg object-contain bg-white/5"
-      />
+      <span className="w-10 h-10 rounded-lg grid place-items-center bg-white/[0.06] border border-white/10 p-1.5 shrink-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={tile.logo} alt="" className="max-w-full max-h-full object-contain" />
+      </span>
     );
   }
   // A project with no logo gets its initials rather than a broken frame.

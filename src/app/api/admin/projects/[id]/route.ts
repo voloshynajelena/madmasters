@@ -196,6 +196,7 @@ const projectUpdateSchema = z.object({
   operations: operationsSchema.optional(),
   security: securitySchema.nullable(),
   access: accessSchema.optional(),
+  showOnDashboard: z.boolean().optional(),
   startDate: z.string().optional().nullable(),
   endDate: z.string().optional().nullable(),
 });
@@ -461,6 +462,15 @@ export async function PATCH(
       );
       await docRef.update({
         access: Object.keys(access).length ? access : FieldValue.delete(),
+        updatedAt: now,
+        updatedBy: user.email || user.uid,
+      });
+    }
+
+    // The dashboard checkbox, toggled straight from the projects table.
+    if ('showOnDashboard' in body) {
+      await docRef.update({
+        showOnDashboard: Boolean(body.showOnDashboard),
         updatedAt: now,
         updatedBy: user.email || user.uid,
       });

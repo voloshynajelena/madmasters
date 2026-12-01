@@ -31,6 +31,9 @@ interface Project {
     vault?: string;
     notes?: string;
   };
+  /// Whether it gets a shortcut tile on the dashboard. Separate from
+  /// `portfolio.published`, which is about the public site.
+  showOnDashboard?: boolean;
   portfolio?: {
     published: boolean;
     hidden?: boolean;
@@ -87,8 +90,12 @@ const ACCESS_METHOD_LABELS: Record<string, string> = {
 /** The logo if there is one, initials if there is not — never a broken frame. */
 function Logo({ name, src }: { name: string; src?: string }) {
   if (src) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" className="w-8 h-8 rounded object-contain bg-white/5 shrink-0" />;
+    return (
+      <span className="w-8 h-8 rounded grid place-items-center bg-white/[0.06] border border-white/10 p-1 shrink-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" className="max-w-full max-h-full object-contain" />
+      </span>
+    );
   }
   const initials = name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   return (
@@ -161,6 +168,28 @@ export default function ProjectsPage() {
     const timer = setTimeout(fetchProjects, 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
+
+  /**
+   * The dashboard checkbox.
+   *
+   * Flipped in the row first and reverted if the write fails, because a
+   * checkbox that waits for a round trip before moving feels broken, and
+   * twenty-five of them waiting one at a time feels worse.
+   */
+  const handleDashboardToggle = async (id: string, next: boolean) => {
+    setProjects(prev => prev.map(p => (p.id === id ? { ...p, showOnDashboard: next } : p)));
+    try {
+      const res = await fetch(`/api/admin/projects/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showOnDashboard: next }),
+      });
+      if (!res.ok) throw new Error('Failed to save');
+    } catch {
+      setProjects(prev => prev.map(p => (p.id === id ? { ...p, showOnDashboard: !next } : p)));
+      alert('Could not change the dashboard setting');
+    }
+  };
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
@@ -435,6 +464,7 @@ export default function ProjectsPage() {
                 <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Project</th>
                 <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Made of</th>
                 <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Access</th>
+                <th className="text-center px-4 py-3 text-text-muted text-sm font-medium" title="Show a shortcut tile on the dashboard">Dashboard</th>
                 <th className="text-right px-4 py-3 text-text-muted text-sm font-medium">Actions</th>
               </tr>
             </thead>
@@ -487,6 +517,16 @@ export default function ProjectsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <AccessCell access={project.access} />
+                  </td>
+                  <td className="px-4 py-3 text-center">
+                    <input
+                      type="checkbox"
+                      checked={project.showOnDashboard === true}
+                      onChange={e => handleDashboardToggle(project.id, e.target.checked)}
+                      title="Show a shortcut tile on the dashboard"
+                      aria-label={`Show ${project.name} on the dashboard`}
+                      className="accent-[#ff6b35] w-4 h-4 cursor-pointer"
+                    />
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex gap-2 justify-end">
