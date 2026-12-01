@@ -1,24 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { z } from 'zod';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import { Timestamp } from 'firebase-admin/firestore';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 // Verify admin auth
-async function verifyAdmin() {
-  const cookieStore = cookies();
-  const sessionCookie = cookieStore.get('session')?.value;
-
-  if (!sessionCookie) return null;
-
-  try {
-    const auth = getAdminAuth();
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-    return decodedClaims;
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 // Validation schemas
 const stackComponentSchema = z.object({

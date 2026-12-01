@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { z } from 'zod';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import { defaultItems, itemForProject } from '@/lib/portfolio-versions';
 import { PORTFOLIO_COLLECTION } from '@/lib/portfolio-schema';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 /**
  * Pull a version back towards the knowledge base.
@@ -19,15 +19,7 @@ import { PORTFOLIO_COLLECTION } from '@/lib/portfolio-schema';
  * is an editorial decision.
  */
 
-async function verifyAdmin() {
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) return null;
-  try {
-    return await getAdminAuth().verifySessionCookie(sessionCookie, true);
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 const bodySchema = z.object({
   /** One item to refresh. Omitted: report what is missing instead. */

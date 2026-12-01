@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import { z } from 'zod';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 const contentBlockSchema = z.object({
   page: z.string().optional(), // 'home', 'about', 'services', 'contact', 'work'
@@ -20,28 +20,7 @@ const contentBlockSchema = z.object({
   }),
 });
 
-async function verifyEditor() {
-  const cookieStore = cookies();
-  const sessionCookie = cookieStore.get('session')?.value;
-
-  if (!sessionCookie) return null;
-
-  try {
-    const auth = getAdminAuth();
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-
-    const db = getAdminDb();
-    const userDoc = await db.collection('users').doc(decodedClaims.uid).get();
-    const userData = userDoc.data();
-
-    // Allow admin, editor, and copywriter
-    if (!['admin', 'editor', 'copywriter'].includes(userData?.role)) return null;
-
-    return decodedClaims;
-  } catch {
-    return null;
-  }
-}
+const verifyEditor = () => requireRole(STAFF_ROLES);
 
 export async function GET() {
   const user = await verifyEditor();

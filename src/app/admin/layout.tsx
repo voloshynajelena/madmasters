@@ -1,31 +1,15 @@
 import { redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
-import { getAdminAuth } from '@/lib/firebase/admin';
+import { requireRole } from '@/lib/auth/session';
 import { AdminSidebar } from '@/components/admin/sidebar';
-
-async function verifyAuth() {
-  const cookieStore = cookies();
-  const sessionCookie = cookieStore.get('session')?.value;
-
-  if (!sessionCookie) {
-    return null;
-  }
-
-  try {
-    const auth = getAdminAuth();
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-    return decodedClaims;
-  } catch {
-    return null;
-  }
-}
 
 export default async function AdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const user = await verifyAuth();
+  // A session without a role (someone who signed up through the public
+  // Firebase API) is not staff and does not get the admin shell.
+  const user = await requireRole();
 
   if (!user) {
     redirect('/login');

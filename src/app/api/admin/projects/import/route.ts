@@ -1,23 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import { Timestamp } from 'firebase-admin/firestore';
 import ExcelJS from 'exceljs';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
-async function verifyAdmin() {
-  const cookieStore = cookies();
-  const sessionCookie = cookieStore.get('session')?.value;
-
-  if (!sessionCookie) return null;
-
-  try {
-    const auth = getAdminAuth();
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-    return decodedClaims;
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 interface ImportProject {
   key: string;

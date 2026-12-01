@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
 import { z } from 'zod';
+import { requireRole } from '@/lib/auth/session';
 
 const updateUserSchema = z.object({
   displayName: z.string().optional(),
@@ -9,27 +9,7 @@ const updateUserSchema = z.object({
   password: z.string().min(6).optional(),
 });
 
-async function verifyAdmin() {
-  const cookieStore = cookies();
-  const sessionCookie = cookieStore.get('session')?.value;
-
-  if (!sessionCookie) return null;
-
-  try {
-    const auth = getAdminAuth();
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-
-    const db = getAdminDb();
-    const userDoc = await db.collection('users').doc(decodedClaims.uid).get();
-    const userData = userDoc.data();
-
-    if (userData?.role !== 'admin') return null;
-
-    return decodedClaims;
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(['admin']);
 
 export async function GET(
   request: NextRequest,

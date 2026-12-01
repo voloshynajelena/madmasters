@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { z } from 'zod';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import type { DashboardTile } from '@/lib/dashboard-tiles';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 /**
  * The shortcuts on the dashboard: one tile per project, straight to its URL.
@@ -19,15 +19,7 @@ import type { DashboardTile } from '@/lib/dashboard-tiles';
  * than needing a migration to give it a number.
  */
 
-async function verifyAdmin() {
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) return null;
-  try {
-    return await getAdminAuth().verifySessionCookie(sessionCookie, true);
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 const ORDER_DOC = 'dashboard';
 

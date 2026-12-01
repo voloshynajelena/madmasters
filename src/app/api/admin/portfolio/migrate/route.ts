@@ -1,27 +1,8 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
+import { requireRole } from '@/lib/auth/session';
 
-async function verifyAdmin() {
-  const cookieStore = cookies();
-  const sessionCookie = cookieStore.get('session')?.value;
-
-  if (!sessionCookie) return null;
-
-  try {
-    const auth = getAdminAuth();
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-
-    const db = getAdminDb();
-    const userDoc = await db.collection('users').doc(decodedClaims.uid).get();
-    const userData = userDoc.data();
-
-    if (userData?.role !== 'admin') return null;
-    return decodedClaims;
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(['admin']);
 
 // Helper to generate slug from title
 function generateSlug(title: string): string {

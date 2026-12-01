@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { roleForNewUser } from '@/lib/auth/session';
 
 export async function POST(request: NextRequest) {
   try {
@@ -18,40 +19,45 @@ export async function POST(request: NextRequest) {
     // Verify the ID token
     const decodedToken = await auth.verifyIdToken(idToken);
 
+    // Decide access before issuing a cookie. Any valid Firebase token used to
+    // become `admin` on first login, and the web API key that mints those
+    // tokens is public.
+    const db = getAdminDb();
+    const userRef = db.collection('users').doc(decodedToken.uid);
+    const userDoc = await userRef.get();
+
+    let role: string | null | undefined = userDoc.data()?.role;
+    if (!userDoc.exists) {
+      role = await roleForNewUser(decodedToken.email);
+      await userRef.set({
+        email: decodedToken.email,
+        displayName: decodedToken.name || null,
+        role,
+        createdAt: new Date(),
+        lastLoginAt: new Date(),
+      });
+    } else {
+      await userRef.update({ lastLoginAt: new Date() });
+    }
+
+    if (!role) {
+      return NextResponse.json(
+        { error: 'This account has no access. Ask an admin to grant you a role.' },
+        { status: 403 }
+      );
+    }
+
     // Create session cookie (5 days expiry)
     const expiresIn = 60 * 60 * 24 * 5 * 1000;
     const sessionCookie = await auth.createSessionCookie(idToken, { expiresIn });
 
-    // Set cookie
-    const cookieStore = cookies();
-    cookieStore.set('session', sessionCookie, {
+    cookies().set('session', sessionCookie, {
       maxAge: expiresIn / 1000,
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',
     });
-
-    // Create/update user in Firestore
-    const db = getAdminDb();
-    const userRef = db.collection('users').doc(decodedToken.uid);
-    const userDoc = await userRef.get();
-
-    if (!userDoc.exists) {
-      // First login - create user with all fields
-      await userRef.set({
-        email: decodedToken.email,
-        displayName: decodedToken.name || null,
-        role: 'admin',
-        createdAt: new Date(),
-        lastLoginAt: new Date(),
-      });
-    } else {
-      // Update last login
-      await userRef.update({
-        lastLoginAt: new Date(),
-      });
-    }
 
     return NextResponse.json({ success: true });
   } catch (error) {

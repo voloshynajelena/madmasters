@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import * as fs from 'fs';
 import * as path from 'path';
 import { getAdminAuth } from '@/lib/firebase/admin';
 import { imageSize, looksLikeLogo } from '@/lib/image-size';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 /**
  * The images this site already ships, so a tile can be given one by picking
@@ -18,15 +18,7 @@ import { imageSize, looksLikeLogo } from '@/lib/image-size';
  * captures for a screenshot slot, small square marks for a logo slot.
  */
 
-async function verifyAdmin() {
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) return null;
-  try {
-    return await getAdminAuth().verifySessionCookie(sessionCookie, true);
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 const ROOTS = ['content/img/projects', 'content/img/fresh', 'content/img/portfolio'];
 const EXTENSIONS = /\.(png|jpe?g|webp|svg|avif)$/i;

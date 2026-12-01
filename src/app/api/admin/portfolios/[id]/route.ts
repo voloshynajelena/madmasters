@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { Timestamp } from 'firebase-admin/firestore';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import { PORTFOLIO_COLLECTION, patchVersionSchema } from '@/lib/portfolio-schema';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 /** A name as it reads in an address bar: "Olena Voloshyna" → olena-voloshyna. */
 function slugify(value: string): string {
@@ -15,15 +15,7 @@ function slugify(value: string): string {
     .slice(0, 48);
 }
 
-async function verifyAdmin() {
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) return null;
-  try {
-    return await getAdminAuth().verifySessionCookie(sessionCookie, true);
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
   const user = await verifyAdmin();

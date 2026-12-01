@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
-import { getAdminAuth, getAdminStorage } from '@/lib/firebase/admin';
+import { getAdminStorage } from '@/lib/firebase/admin';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 /**
  * Upload an image for a portfolio tile or gallery.
@@ -18,15 +18,7 @@ import { getAdminAuth, getAdminStorage } from '@/lib/firebase/admin';
  * form that actually works rather than the form that reads more simply.
  */
 
-async function verifyAdmin() {
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) return null;
-  try {
-    return await getAdminAuth().verifySessionCookie(sessionCookie, true);
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 /** Generous for a screenshot, small enough that a mis-picked video fails
  *  immediately rather than after a minute of uploading. */

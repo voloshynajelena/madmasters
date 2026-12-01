@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 export type CategoryType = 'web' | 'e-commerce' | 'branding' | 'marketing' | 'mobile';
 
@@ -74,25 +74,7 @@ export interface PortfolioProject {
 
 const COLLECTION = 'portfolio';
 
-async function verifySession() {
-  const cookieStore = cookies();
-  const sessionCookie = cookieStore.get('session')?.value;
-
-  if (!sessionCookie) return null;
-
-  try {
-    const auth = getAdminAuth();
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-
-    const db = getAdminDb();
-    const userDoc = await db.collection('users').doc(decodedClaims.uid).get();
-    const userData = userDoc.data();
-
-    return { ...decodedClaims, role: userData?.role };
-  } catch {
-    return null;
-  }
-}
+const verifySession = () => requireRole(STAFF_ROLES);
 
 export async function GET(req: NextRequest) {
   try {

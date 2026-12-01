@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
 import { z } from 'zod';
+import { requireRole } from '@/lib/auth/session';
 
 const createUserSchema = z.object({
   email: z.string().email(),
@@ -10,42 +10,7 @@ const createUserSchema = z.object({
   role: z.enum(['admin', 'editor', 'copywriter']),
 });
 
-async function verifyAdmin() {
-  const cookieStore = cookies();
-  const sessionCookie = cookieStore.get('session')?.value;
-
-  if (!sessionCookie) return null;
-
-  try {
-    const auth = getAdminAuth();
-    const decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
-
-    // Check if user is admin
-    const db = getAdminDb();
-    const userRef = db.collection('users').doc(decodedClaims.uid);
-    const userDoc = await userRef.get();
-
-    if (!userDoc.exists) {
-      // First time user - create as admin
-      await userRef.set({
-        email: decodedClaims.email,
-        displayName: decodedClaims.name || null,
-        role: 'admin',
-        createdAt: new Date(),
-        lastLoginAt: new Date(),
-      });
-      return decodedClaims;
-    }
-
-    const userData = userDoc.data();
-    if (userData?.role !== 'admin') return null;
-
-    return decodedClaims;
-  } catch (error) {
-    console.error('verifyAdmin error:', error);
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(['admin']);
 
 export async function GET() {
   const admin = await verifyAdmin();

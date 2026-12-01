@@ -39,7 +39,8 @@ export default function AdminLogin() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create session');
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error || 'Failed to create session');
       }
 
       router.push('/admin');

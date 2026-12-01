@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { getAdminAuth } from '@/lib/firebase/admin';
 import { cvFormatOf, extractCvText, parseCv } from '@/lib/cv-text';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 /**
  * Read an uploaded CV and report what it appears to say.
@@ -12,15 +12,7 @@ import { cvFormatOf, extractCvText, parseCv } from '@/lib/cv-text';
  * worse than a blank one.
  */
 
-async function verifyAdmin() {
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) return null;
-  try {
-    return await getAdminAuth().verifySessionCookie(sessionCookie, true);
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 /** Big enough for any CV, small enough that a mis-picked file fails fast. */
 const MAX_BYTES = 8 * 1024 * 1024;

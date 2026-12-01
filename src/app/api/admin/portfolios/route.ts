@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
 import { Timestamp } from 'firebase-admin/firestore';
-import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
+import { getAdminDb } from '@/lib/firebase/admin';
 import { defaultItems, defaultProfile } from '@/lib/portfolio-versions';
 import { PORTFOLIO_COLLECTION, createVersionSchema } from '@/lib/portfolio-schema';
+import { requireRole, STAFF_ROLES } from '@/lib/auth/session';
 
 /**
  * Portfolio versions: a catalogue of tailored copies.
@@ -13,15 +13,7 @@ import { PORTFOLIO_COLLECTION, createVersionSchema } from '@/lib/portfolio-schem
  * is a draft to cut down — and cutting down is the actual task.
  */
 
-async function verifyAdmin() {
-  const sessionCookie = cookies().get('session')?.value;
-  if (!sessionCookie) return null;
-  try {
-    return await getAdminAuth().verifySessionCookie(sessionCookie, true);
-  } catch {
-    return null;
-  }
-}
+const verifyAdmin = () => requireRole(STAFF_ROLES);
 
 export async function GET() {
   const user = await verifyAdmin();
