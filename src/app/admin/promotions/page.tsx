@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface Promotion {
   id: string;
@@ -245,7 +246,7 @@ export default function PromotionsPage() {
       )}
 
       {loading ? (
-        <div className="text-white/60">Loading...</div>
+        <AdminListSkeleton />
       ) : promotions.length === 0 ? (
         <div className="text-center py-12 bg-surface rounded-lg">
           <p className="text-white/60">No promotions yet</p>

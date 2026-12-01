@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface Release {
   id: string;
@@ -226,7 +227,7 @@ export default function ReleasesPage() {
       )}
 
       {loading ? (
-        <div className="text-white/60">Loading...</div>
+        <AdminListSkeleton />
       ) : releases.length === 0 ? (
         <div className="text-center py-12 bg-surface rounded-lg">
           <p className="text-white/60">No releases yet</p>

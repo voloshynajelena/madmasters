@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { allSocialNetworks, type SocialLink } from '@/data/social-links';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 export default function SocialLinksAdmin() {
   const [links, setLinks] = useState<SocialLink[]>([]);
@@ -153,9 +154,7 @@ export default function SocialLinksAdmin() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-accent" />
-        </div>
+        <AdminListSkeleton />
       ) : (
         <div className="bg-surface rounded-xl border border-border overflow-hidden">
           <div className="divide-y divide-border">

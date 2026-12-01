@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface Order {
   id: string;
@@ -140,7 +141,7 @@ export default function OrdersPage() {
         {/* List */}
         <div className="flex-1">
           {loading ? (
-            <div className="text-text-muted">Loading...</div>
+            <AdminListSkeleton />
           ) : orders.length === 0 ? (
             <div className="text-center py-12 bg-surface rounded-lg border border-border">
               <p className="text-text-muted">No orders found</p>

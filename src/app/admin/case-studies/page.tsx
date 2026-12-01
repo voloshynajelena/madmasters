@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface CaseStudy {
   id: string;
@@ -96,7 +97,7 @@ export default function CaseStudiesPage() {
 
       {/* Content */}
       {loading ? (
-        <div className="text-text-muted">Loading...</div>
+        <AdminListSkeleton />
       ) : error ? (
         <div className="text-red-400">{error}</div>
       ) : caseStudies.length === 0 ? (

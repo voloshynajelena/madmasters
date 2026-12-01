@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface Testimonial {
   id: string;
@@ -246,7 +247,7 @@ export default function TestimonialsPage() {
 
       {/* List */}
       {loading ? (
-        <div className="text-white/60">Loading...</div>
+        <AdminListSkeleton />
       ) : testimonials.length === 0 ? (
         <div className="text-center py-12 bg-surface rounded-lg">
           <p className="text-white/60">No testimonials yet</p>

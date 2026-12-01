@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ProjectForm } from '@/components/admin/projects/project-form';
 import { PortfolioForm, PortfolioFormData, defaultPortfolioData } from '@/components/admin/portfolio/portfolio-form';
 import { TechIcon, getTechIcon } from '@/components/ui/tech-icon';
+import { AdminFormSkeleton } from '@/components/admin/skeletons';
 
 type ProjectStatus = 'active' | 'maintenance' | 'paused' | 'archived' | 'completed';
 
@@ -431,7 +432,7 @@ export default function ProjectDetailPage() {
   };
 
   if (loading) {
-    return <div className="text-white/60">Loading...</div>;
+    return <AdminFormSkeleton />;
   }
 
   if (error || !project) {

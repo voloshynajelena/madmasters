@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface ContentBlock {
   id: string;
@@ -420,7 +421,7 @@ export default function ContentPage() {
         {/* Content Form */}
         <div className="flex-1 overflow-y-auto">
           {loading ? (
-            <div className="text-text-muted">Loading...</div>
+            <AdminListSkeleton />
           ) : filteredContent.length === 0 ? (
             <div className="text-text-muted text-center py-12">
               <p>No content blocks for this page yet.</p>

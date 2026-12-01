@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 /**
  * The catalogue of tailored portfolios.
@@ -120,7 +121,7 @@ export default function PortfoliosPage() {
       )}
 
       {loading ? (
-        <div className="mt-8 text-sm text-text-muted">Loading…</div>
+        <AdminListSkeleton />
       ) : versions.length === 0 ? (
         <div className="mt-8 p-8 rounded-xl border border-border text-center">
           <p className="text-sm text-text-muted">

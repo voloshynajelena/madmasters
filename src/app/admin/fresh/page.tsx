@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface FreshWorkItem {
   id: string;
@@ -416,7 +417,7 @@ export default function FreshWorksAdminPage() {
 
       {/* Items List */}
       {loading ? (
-        <div className="text-white/60">Loading...</div>
+        <AdminListSkeleton />
       ) : items.length === 0 ? (
         <div className="text-center py-12 bg-surface rounded-lg border border-white/10">
           <p className="text-white/60 mb-4">No fresh works yet</p>

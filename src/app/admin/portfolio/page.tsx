@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface PortfolioProject {
   id: string;
@@ -277,7 +278,7 @@ export default function PortfolioPage() {
 
       {/* Content */}
       {loading ? (
-        <div className="text-text-muted">Loading...</div>
+        <AdminListSkeleton />
       ) : error ? (
         <div className="text-red-400">{error}</div>
       ) : projects.length === 0 ? (

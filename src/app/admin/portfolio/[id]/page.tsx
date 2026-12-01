@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
+import { AdminFormSkeleton } from '@/components/admin/skeletons';
 
 type CategoryType = 'web' | 'e-commerce' | 'branding' | 'marketing' | 'mobile';
 
@@ -167,7 +168,7 @@ export default function PortfolioEditPage() {
   };
 
   if (loading) {
-    return <div className="text-white/60">Loading...</div>;
+    return <AdminFormSkeleton />;
   }
 
   return (

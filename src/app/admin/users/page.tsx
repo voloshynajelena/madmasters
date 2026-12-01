@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface User {
   id: string;
@@ -241,7 +242,7 @@ export default function UsersPage() {
 
       {/* Users List */}
       {loading ? (
-        <div className="text-text-muted">Loading...</div>
+        <AdminListSkeleton />
       ) : users.length === 0 ? (
         <div className="text-center py-12 bg-surface rounded-lg border border-border">
           <p className="text-text-muted">No users found</p>

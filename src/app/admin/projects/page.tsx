@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { getTechIcon } from '@/components/ui/tech-icon';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface Project {
   id: string;
@@ -430,7 +431,7 @@ export default function ProjectsPage() {
 
       {/* Content */}
       {loading ? (
-        <div className="text-text-muted">Loading...</div>
+        <AdminListSkeleton />
       ) : error ? (
         <div className="text-red-500">{error}</div>
       ) : projects.length === 0 ? (

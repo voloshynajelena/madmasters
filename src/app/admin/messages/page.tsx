@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AdminListSkeleton } from '@/components/admin/skeletons';
 
 interface Message {
   id: string;
@@ -239,9 +240,7 @@ export default function MessagesPage() {
         {/* Message List */}
         <div className="w-full md:w-1/2 lg:w-2/5 overflow-y-auto">
           {loading ? (
-            <div className="flex justify-center py-12">
-              <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-accent" />
-            </div>
+            <AdminListSkeleton />
           ) : messages.length === 0 ? (
             <div className="text-center py-12 bg-surface rounded-lg border border-border">
               <p className="text-text-muted">No messages found</p>

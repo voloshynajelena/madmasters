@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { CaseStudyForm } from '@/components/admin/case-studies/case-study-form';
+import { AdminFormSkeleton } from '@/components/admin/skeletons';
 
 export default function EditCaseStudyPage() {
   const params = useParams();
@@ -37,7 +38,7 @@ export default function EditCaseStudyPage() {
 
   if (loading) {
     return (
-      <div className="text-white/60">Loading...</div>
+      <AdminFormSkeleton />
     );
   }
 
