@@ -13,10 +13,14 @@ import type { DashboardTile } from '@/lib/dashboard-tiles';
  * you mean to click them is a grid you stop trusting — and that is exactly
  * what a permanently draggable tile does on a trackpad.
  *
- * Four across on a wide screen, then three, two and one as it narrows. The
- * tile is square-ish and the logo is the biggest thing in it, because the
- * logo is what is actually recognised; the name is confirmation, not
- * identification.
+ * The grid grows with the window rather than holding a column count, and the
+ * tile is as tall as what is in it. Both are reactions to the same mistake:
+ * four fixed columns with a forced 4:3 ratio made each tile 470 by 350 around
+ * a 56-pixel mark on a wide screen.
+ *
+ * The logo is the biggest thing in a tile, because the logo is what is
+ * actually recognised; the address underneath confirms which of two similar
+ * ones it is, and the name is the tooltip.
  */
 
 const METHOD_LABELS: Record<string, string> = {
@@ -29,6 +33,14 @@ const METHOD_LABELS: Record<string, string> = {
 
 const METHOD_ORDER = ['google', 'apple', 'github', 'email', 'sso'] as const;
 
+
+/**
+ * One definition, used by the tiles and by the skeleton that stands in for
+ * them. Between four across — which left 470 pixels of nothing around a mark
+ * on a wide screen — and eight, which was too small to aim at.
+ */
+const GRID =
+  'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3';
 
 export function ProjectTiles() {
   const [tiles, setTiles] = useState<DashboardTile[] | null>(null);
@@ -89,22 +101,23 @@ export function ProjectTiles() {
     void persistOrder(next);
   };
 
-  if (tiles === null) {
-    return <div className="h-40 rounded-xl bg-surface border border-border animate-pulse" />;
-  }
-
   return (
     <section>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-semibold text-foreground">
           Projects
-          <span className="ml-2 text-sm font-normal text-text-muted">{tiles.length}</span>
+          {tiles === null ? (
+            <span className="ml-2 inline-block w-4 h-4 align-[-2px] rounded-full border-2 border-text-muted/30 border-t-accent animate-spin" />
+          ) : (
+            <span className="ml-2 text-sm font-normal text-text-muted">{tiles.length}</span>
+          )}
         </h2>
         <div className="flex items-center gap-3">
           {saving && <span className="text-xs text-text-muted">Saving…</span>}
           <button
             onClick={() => { setEditing(e => !e); setOpenHints(null); }}
-            className="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-foreground hover:bg-surface-hover transition-colors"
+            disabled={tiles === null}
+            className="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-foreground hover:bg-surface-hover transition-colors disabled:opacity-40"
           >
             {editing ? 'Done' : 'Arrange'}
           </button>
@@ -122,10 +135,27 @@ export function ProjectTiles() {
         </p>
       )}
 
-      {tiles.length === 0 ? (
+      {tiles === null ? (
+        // A skeleton in the real grid rather than one grey bar: the point of a
+        // loader here is that the page does not change shape when it finishes.
+        // Ten, because that is what is usually there — a wrong count for one
+        // second is cheaper than a layout that jumps.
+        <div className={GRID}>
+          {Array.from({ length: 10 }, (_, i) => (
+            <div
+              key={i}
+              className="flex flex-col items-center justify-center gap-2 px-2 py-3 rounded-xl bg-surface border border-border animate-pulse"
+              style={{ animationDelay: `${i * 60}ms` }}
+            >
+              <span className="w-14 h-14 rounded-xl bg-white/10" />
+              <span className="w-3/4 h-2.5 rounded bg-white/10" />
+            </div>
+          ))}
+        </div>
+      ) : tiles.length === 0 ? (
         <p className="text-text-muted text-sm">No projects yet.</p>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-3">
+        <div className={GRID}>
           {tiles.map(tile => (
             <Tile
               key={tile.key}
@@ -299,7 +329,7 @@ function Logo({ tile }: { tile: DashboardTile }) {
     // flat marks; without a plate the flat ones dissolve into the tile and the
     // row stops looking like a row.
     return (
-      <span className="w-12 h-12 rounded-xl grid place-items-center bg-white/10 border border-white/10 p-1.5 shrink-0">
+      <span className="w-14 h-14 rounded-xl grid place-items-center bg-white/10 border border-white/10 p-2 shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={tile.logo} alt="" className="max-w-full max-h-full object-contain" />
       </span>
@@ -313,7 +343,7 @@ function Logo({ tile }: { tile: DashboardTile }) {
     .join('')
     .toUpperCase();
   return (
-    <span className="w-12 h-12 rounded-xl grid place-items-center bg-white/10 border border-white/10 text-text-muted text-base font-semibold shrink-0">
+    <span className="w-14 h-14 rounded-xl grid place-items-center bg-white/10 border border-white/10 text-text-muted text-lg font-semibold shrink-0">
       {initials}
     </span>
   );
