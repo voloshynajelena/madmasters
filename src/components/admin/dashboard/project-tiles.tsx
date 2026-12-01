@@ -29,23 +29,6 @@ const METHOD_LABELS: Record<string, string> = {
 
 const METHOD_ORDER = ['google', 'apple', 'github', 'email', 'sso'] as const;
 
-/** Short enough to read at a glance in a corner badge. */
-const COMPONENT_GLYPHS: Record<string, string> = {
-  web: 'Web',
-  'mobile-ios': 'iOS',
-  'mobile-android': 'Android',
-  'mobile-cross': 'Mobile',
-  'ios-widget': 'Widget',
-  'ios-live-activity': 'Live',
-  watch: 'Watch',
-  'browser-extension': 'Ext',
-  api: 'API',
-  functions: 'Fn',
-  cli: 'CLI',
-  desktop: 'Desktop',
-  bot: 'Bot',
-  infra: 'Infra',
-};
 
 export function ProjectTiles() {
   const [tiles, setTiles] = useState<DashboardTile[] | null>(null);
@@ -199,8 +182,7 @@ function Tile({
 
   const body = (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <Logo tile={tile} />
+      <div className="absolute top-2 right-2">
         {!editing && hasAccess && (
           <button
             onClick={e => { e.preventDefault(); e.stopPropagation(); onToggleHints(); }}
@@ -227,42 +209,26 @@ function Tile({
         )}
       </div>
 
-      <div className="mt-3 min-w-0">
-        <div className="flex items-center gap-1.5">
-          <span
-            title={tile.published ? 'Published' : 'Not published'}
-            className={`w-1.5 h-1.5 rounded-full shrink-0 ${tile.published ? 'bg-emerald-500' : 'bg-text-muted/40'}`}
-          />
-          <h3 className="font-semibold text-foreground truncate">{tile.name}</h3>
-        </div>
-        {tile.oneLiner && (
-          <p className="mt-0.5 text-xs text-text-muted line-clamp-2">{tile.oneLiner}</p>
-        )}
+      {/* The mark, then the address. Nothing else: this is a row of
+          shortcuts, and a shortcut that needs a sentence to explain itself
+          is not doing its job. The name is the tooltip. */}
+      <div className="flex-1 grid place-items-center px-2">
+        <Logo tile={tile} />
       </div>
 
-      {tile.components.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1">
-          {tile.components.slice(0, 4).map((c, i) => (
-            <span
-              key={`${c.kind}-${i}`}
-              title={c.name}
-              className="px-1.5 py-0.5 rounded text-[10px] bg-surface-hover text-text-muted"
-            >
-              {COMPONENT_GLYPHS[c.kind] ?? c.kind}
-            </span>
-          ))}
-          {tile.components.length > 4 && (
-            <span className="px-1.5 py-0.5 text-[10px] text-text-muted">
-              +{tile.components.length - 4}
-            </span>
-          )}
-        </div>
-      )}
+      <div className="flex items-center justify-center gap-1.5 min-w-0">
+        <span
+          title={tile.published ? 'Published' : 'Not published'}
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${tile.published ? 'bg-emerald-500' : 'bg-text-muted/40'}`}
+        />
+        <span className="text-xs text-text-muted truncate">{addressOf(tile)}</span>
+      </div>
     </>
   );
 
   const shell =
-    'relative flex flex-col p-4 rounded-xl bg-surface border border-border transition-all min-h-[9.5rem]';
+    'relative flex flex-col items-stretch gap-2 p-3 rounded-xl bg-surface border border-border ' +
+    'transition-all aspect-[4/3]';
 
   return (
     <div className="relative">
@@ -272,6 +238,7 @@ function Tile({
           onDragStart={onDragStart}
           onDragOver={e => e.preventDefault()}
           onDrop={e => { e.preventDefault(); onDrop(); }}
+          title={tile.name}
           className={`${shell} cursor-grab active:cursor-grabbing hover:border-accent/50`}
         >
           {body}
@@ -281,12 +248,13 @@ function Tile({
           href={href}
           target="_blank"
           rel="noreferrer noopener"
+          title={tile.name}
           className={`${shell} hover:bg-surface-hover hover:border-accent/40`}
         >
           {body}
         </a>
       ) : (
-        <Link href={href} className={`${shell} hover:bg-surface-hover hover:border-accent/40`}>
+        <Link href={href} title={tile.name} className={`${shell} hover:bg-surface-hover hover:border-accent/40`}>
           {body}
         </Link>
       )}
@@ -296,6 +264,27 @@ function Tile({
   );
 }
 
+/**
+ * What goes under the tile: the address, not the name.
+ *
+ * A row of shortcuts is read the way a browser's new-tab page is read — by
+ * the mark first, and the host underneath to confirm which of two similar
+ * ones it is. The full name is the tooltip. A project with nothing deployed
+ * has no address, so it falls back to its name rather than leaving a gap.
+ */
+function addressOf(tile: DashboardTile): string {
+  if (!tile.url) return tile.name;
+  try {
+    const { host, pathname } = new URL(tile.url);
+    const clean = host.replace(/^www\./, '');
+    // Keep a meaningful path — vesper-wine.vercel.app/map is a different
+    // shortcut from the root — but never a long one.
+    return pathname && pathname !== '/' && pathname.length <= 12 ? clean + pathname : clean;
+  } catch {
+    return tile.name;
+  }
+}
+
 function Logo({ tile }: { tile: DashboardTile }) {
   if (tile.logo) {
     // A plate behind the mark, with padding, rather than the image filling the
@@ -303,7 +292,7 @@ function Logo({ tile }: { tile: DashboardTile }) {
     // flat marks; without a plate the flat ones dissolve into the tile and the
     // row stops looking like a row.
     return (
-      <span className="w-10 h-10 rounded-lg grid place-items-center bg-white/[0.06] border border-white/10 p-1.5 shrink-0">
+      <span className="w-14 h-14 rounded-xl grid place-items-center bg-white/[0.06] border border-white/10 p-2 shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={tile.logo} alt="" className="max-w-full max-h-full object-contain" />
       </span>
@@ -317,7 +306,7 @@ function Logo({ tile }: { tile: DashboardTile }) {
     .join('')
     .toUpperCase();
   return (
-    <span className="w-10 h-10 rounded-lg grid place-items-center bg-surface-hover text-text-muted text-sm font-semibold">
+    <span className="w-14 h-14 rounded-xl grid place-items-center bg-white/[0.06] border border-white/10 text-text-muted text-lg font-semibold shrink-0">
       {initials}
     </span>
   );
