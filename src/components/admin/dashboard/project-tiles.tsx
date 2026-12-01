@@ -13,10 +13,9 @@ import type { DashboardTile } from '@/lib/dashboard-tiles';
  * you mean to click them is a grid you stop trusting — and that is exactly
  * what a permanently draggable tile does on a trackpad.
  *
- * The grid grows with the window rather than holding a column count, and the
- * tile is as tall as what is in it. Both are reactions to the same mistake:
- * four fixed columns with a forced 4:3 ratio made each tile 470 by 350 around
- * a 56-pixel mark on a wide screen.
+ * The grid grows with the window rather than holding a column count. That is
+ * a reaction to four fixed columns with a forced 4:3 ratio, which made each
+ * tile 470 by 350 around a 56-pixel mark on a wide screen.
  *
  * The logo is the biggest thing in a tile, because the logo is what is
  * actually recognised; the address underneath confirms which of two similar
@@ -41,6 +40,13 @@ const METHOD_ORDER = ['google', 'apple', 'github', 'email', 'sso'] as const;
  */
 const GRID =
   'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3';
+
+/** Shared with the skeleton for the same reason as `GRID`. A minimum rather
+ *  than a fixed height, so a long address wrapping cannot clip itself.
+ *
+ *  Twice what the content needs, which is why the mark grew with it: a tall
+ *  tile around a small logo is the emptiness this layout already had once. */
+const TILE_HEIGHT = 'min-h-[13rem]';
 
 export function ProjectTiles() {
   const [tiles, setTiles] = useState<DashboardTile[] | null>(null);
@@ -144,10 +150,10 @@ export function ProjectTiles() {
           {Array.from({ length: 10 }, (_, i) => (
             <div
               key={i}
-              className="flex flex-col items-center justify-center gap-2 px-2 py-3 rounded-xl bg-surface border border-border animate-pulse"
+              className={`flex flex-col items-center justify-center gap-3 px-2 py-3 rounded-xl bg-surface border border-border animate-pulse ${TILE_HEIGHT}`}
               style={{ animationDelay: `${i * 60}ms` }}
             >
-              <span className="w-14 h-14 rounded-xl bg-white/10" />
+              <span className="w-[4.5rem] h-[4.5rem] rounded-2xl bg-white/10" />
               <span className="w-3/4 h-2.5 rounded bg-white/10" />
             </div>
           ))}
@@ -262,8 +268,8 @@ function Tile({
     : undefined;
 
   const shell =
-    'relative flex flex-col items-center justify-center gap-2 px-2 py-3 rounded-xl ' +
-    'bg-surface border border-border transition-all';
+    'relative flex flex-col items-center justify-center gap-3 px-2 py-3 rounded-xl ' +
+    `bg-surface border border-border transition-all ${TILE_HEIGHT}`;
 
   return (
     <div className="relative">
@@ -329,7 +335,7 @@ function Logo({ tile }: { tile: DashboardTile }) {
     // flat marks; without a plate the flat ones dissolve into the tile and the
     // row stops looking like a row.
     return (
-      <span className="w-14 h-14 rounded-xl grid place-items-center bg-white/10 border border-white/10 p-2 shrink-0">
+      <span className="w-[4.5rem] h-[4.5rem] rounded-2xl grid place-items-center bg-white/10 border border-white/10 p-2.5 shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={tile.logo} alt="" className="max-w-full max-h-full object-contain" />
       </span>
@@ -343,7 +349,7 @@ function Logo({ tile }: { tile: DashboardTile }) {
     .join('')
     .toUpperCase();
   return (
-    <span className="w-14 h-14 rounded-xl grid place-items-center bg-white/10 border border-white/10 text-text-muted text-lg font-semibold shrink-0">
+    <span className="w-[4.5rem] h-[4.5rem] rounded-2xl grid place-items-center bg-white/10 border border-white/10 text-text-muted text-xl font-semibold shrink-0">
       {initials}
     </span>
   );
