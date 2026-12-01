@@ -11,6 +11,16 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+        ],
+      },
+      {
         source: '/videos/:path*',
         headers: [
           {
@@ -27,10 +37,11 @@ const nextConfig = {
       { source: '/en', destination: '/', permanent: true },
       { source: '/en/:path*', destination: '/:path*', permanent: true },
 
-      // Old URL structure redirects
-      { source: '/web', destination: '/services/web', permanent: true },
-      { source: '/marketing', destination: '/services/marketing', permanent: true },
-      { source: '/programming', destination: '/services/custom', permanent: true },
+      // Old URL structure redirects. There are no per-service pages, so the
+      // three old service URLs land on /services rather than a 404.
+      { source: '/web', destination: '/services', permanent: true },
+      { source: '/marketing', destination: '/services', permanent: true },
+      { source: '/programming', destination: '/services', permanent: true },
       { source: '/portfolio', destination: '/work', permanent: true },
       { source: '/portfolio/portfolio-:slug.html', destination: '/work/:slug', permanent: true },
       { source: '/breef', destination: '/brief', permanent: true },

@@ -13,7 +13,13 @@ import { z } from 'zod';
 
 export const PORTFOLIO_COLLECTION = 'portfolioVersions';
 
-const linkSchema = z.object({ label: z.string(), url: z.string() });
+// Links render as hrefs on the public /p/ page, so `javascript:` and other
+// schemes are refused. Empty stays allowed: the editor saves half-filled rows.
+const safeUrl = z
+  .string()
+  .refine(v => v === '' || /^(https?:|mailto:|tel:|\/(?!\/))/i.test(v.trim()), 'Must be an http(s), mailto, tel or site-relative link');
+
+const linkSchema = z.object({ label: z.string(), url: safeUrl });
 
 export const profileSchema = z.object({
   fullName: z.string(),
@@ -24,7 +30,7 @@ export const profileSchema = z.object({
   phone: z.string().optional(),
   links: z.array(linkSchema).default([]),
   stack: z.array(z.string()).default([]),
-  resumeUrl: z.string().optional(),
+  resumeUrl: safeUrl.optional(),
   resumeLabel: z.string().optional(),
 });
 
@@ -41,7 +47,7 @@ export const itemSchema = z.object({
   screenshot: z.string().optional(),
   gallery: z.array(z.string()).default([]),
   thumbnail: z.string().optional(),
-  liveUrl: z.string().optional(),
+  liveUrl: safeUrl.optional(),
   tags: z.array(z.string()).default([]),
   stack: z.array(z.string()).default([]),
   components: z

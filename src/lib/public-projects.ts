@@ -18,7 +18,9 @@ import 'server-only';
  * The mapping lived inline in two places inside the portfolio route, which is
  * why one of them had drifted. It lives here now.
  */
+import { unstable_cache } from 'next/cache';
 import { getAdminDb } from '@/lib/firebase/admin';
+import { staticProjects } from '@/lib/static-projects';
 
 export type CategoryType = 'web' | 'e-commerce' | 'branding' | 'marketing' | 'mobile';
 
@@ -210,4 +212,50 @@ export async function freshProjects(limit = 3): Promise<PublicProject[]> {
       return bt - at || (b.year || 0) - (a.year || 0);
     })
     .slice(0, limit);
+}
+
+/**
+ * One published project and up to three neighbours that share a category.
+ *
+ * The case-study page used to fetch this from /api/portfolio in the browser,
+ * which meant a spinner, a generic <title>, and a 200 for slugs that do not
+ * exist. It renders on the server now and calls this directly.
+ *
+ * Cached for five minutes: it reads two whole collections, and a case study
+ * is not edited often enough to justify doing that on every view.
+ */
+export const publishedProjectBySlug = unstable_cache(
+  async (slug: string): Promise<{ project: PublicProject; related: PublicProject[] } | null> => {
+    let all: PublicProject[] = [];
+    try {
+      all = await publishedProjects();
+    } catch (err) {
+      console.error('publishedProjectBySlug: database unavailable, using static data', err);
+    }
+
+    const fallback: PublicProject[] = staticProjects.map(p => ({
+      ...p,
+      categories: normalizeCategories([p.category]),
+    }));
+    const pool = all.length > 0 ? all : fallback;
+
+    const project =
+      pool.find(p => p.slug === slug) ??
+      // Legacy rows without a slug were linked by their name.
+      pool.find(p => !p.slug && slugify(p.name || '') === slug) ??
+      fallback.find(p => p.slug === slug);
+    if (!project) return null;
+
+    const others = pool.filter(p => p.slug && p.slug !== project.slug);
+    const sameCategory = others.filter(p => p.categories.some(c => project.categories.includes(c)));
+    const related = [...sameCategory, ...others.filter(p => !sameCategory.includes(p))].slice(0, 3);
+
+    return { project: { ...project, slug: project.slug || slug }, related };
+  },
+  ['published-project-by-slug'],
+  { revalidate: 300, tags: ['portfolio'] },
+);
+
+function slugify(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }

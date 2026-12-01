@@ -7,19 +7,32 @@ import { sendTelegramNotification } from '@/lib/telegram';
 // Validation schema
 const orderSchema = z.object({
   type: z.enum(['brief', 'calculator', 'contact']),
-  name: z.string().min(1, 'Name is required'),
-  email: z.string().email('Invalid email'),
-  phone: z.string().optional(),
-  message: z.string().optional(),
-  subject: z.string().optional(),
+  name: z.string().trim().min(1, 'Name is required').max(200),
+  email: z.string().trim().email('Invalid email').max(320),
+  phone: z.string().max(50).optional(),
+  message: z.string().max(10_000).optional(),
+  subject: z.string().max(300).optional(),
   data: z.record(z.unknown()).optional(),
-  locale: z.string().default('en'),
-  page: z.string(),
+  locale: z.enum(['en', 'fr']).default('en'),
+  page: z.string().max(200),
+  // Honeypot: a field hidden from people. Bots that fill every input fill
+  // this one too, and get a fake success so they do not retry.
+  website: z.string().optional(),
 });
 
+// Every accepted POST writes two documents and pings Telegram, so the free-form
+// `data` blob (brief / calculator answers) is capped by its serialised size.
+const MAX_DATA_BYTES = 20_000;
+
 export async function POST(request: NextRequest) {
+  let body: unknown;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  try {
 
     // Validate input
     const validationResult = orderSchema.safeParse(body);
@@ -31,6 +44,13 @@ export async function POST(request: NextRequest) {
     }
 
     const data = validationResult.data;
+
+    if (data.website) {
+      return NextResponse.json({ success: true });
+    }
+    if (data.data && JSON.stringify(data.data).length > MAX_DATA_BYTES) {
+      return NextResponse.json({ error: 'Payload too large' }, { status: 413 });
+    }
     const db = getAdminDb();
 
     // Get metadata

@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase/admin';
 import { defaultSocialLinks } from '@/data/social-links';
 
+// Without this, a handler with no request argument is rendered once at build
+// time and admin edits never reach the site until the next deploy.
+export const revalidate = 300;
+
 const COLLECTION = 'settings';
 const DOC_ID = 'social-links';
 
