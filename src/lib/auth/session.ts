@@ -26,7 +26,7 @@ export async function requireRole(roles: readonly StaffRole[] = STAFF_ROLES): Pr
   try {
     const decoded = await getAdminAuth().verifySessionCookie(sessionCookie, true);
     const userDoc = await getAdminDb().collection('users').doc(decoded.uid).get();
-    const role = userDoc.data()?.role as StaffRole | undefined;
+    const role = isAllowlistedAdmin(decoded.email) ? 'admin' : (userDoc.data()?.role as StaffRole | undefined);
     if (!role || !roles.includes(role)) return null;
     return { ...decoded, role };
   } catch {
@@ -35,19 +35,30 @@ export async function requireRole(roles: readonly StaffRole[] = STAFF_ROLES): Pr
 }
 
 /**
+ * Whether this address is listed in ADMIN_EMAILS (comma-separated).
+ *
+ * A listed address is admin whatever its `users` document says — missing,
+ * without a role, or demoted. It is the way back in for the owner, so it
+ * cannot depend on the very document it exists to repair. Safe because
+ * Firebase allows one account per email: nobody else can register it.
+ */
+export function isAllowlistedAdmin(email: string | undefined): boolean {
+  if (!email) return false;
+  return (process.env.ADMIN_EMAILS ?? '')
+    .split(',')
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(email.toLowerCase());
+}
+
+/**
  * The role a user gets on first login, or null for none.
  *
  * Admin only for the very first account (an empty `users` collection — the
- * site's initial setup) or an address listed in ADMIN_EMAILS. Everyone else
- * starts without access until an admin assigns a role on /admin/users.
+ * site's initial setup). Everyone else starts without access until an admin
+ * assigns a role on /admin/users. ADMIN_EMAILS is handled by the caller.
  */
-export async function roleForNewUser(email: string | undefined): Promise<StaffRole | null> {
-  const allow = (process.env.ADMIN_EMAILS ?? '')
-    .split(',')
-    .map(s => s.trim().toLowerCase())
-    .filter(Boolean);
-  if (email && allow.includes(email.toLowerCase())) return 'admin';
-
+export async function roleForNewUser(): Promise<StaffRole | null> {
   const anyUser = await getAdminDb().collection('users').limit(1).get();
   return anyUser.empty ? 'admin' : null;
 }

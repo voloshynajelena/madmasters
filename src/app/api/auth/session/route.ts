@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
-import { roleForNewUser } from '@/lib/auth/session';
+import { isAllowlistedAdmin, roleForNewUser } from '@/lib/auth/session';
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,8 +27,12 @@ export async function POST(request: NextRequest) {
     const userDoc = await userRef.get();
 
     let role: string | null | undefined = userDoc.data()?.role;
+    if (isAllowlistedAdmin(decodedToken.email)) {
+      // Repairs the document too, so /admin/users shows the truth.
+      role = 'admin';
+    }
     if (!userDoc.exists) {
-      role = await roleForNewUser(decodedToken.email);
+      role ??= await roleForNewUser();
       await userRef.set({
         email: decodedToken.email,
         displayName: decodedToken.name || null,
@@ -37,7 +41,7 @@ export async function POST(request: NextRequest) {
         lastLoginAt: new Date(),
       });
     } else {
-      await userRef.update({ lastLoginAt: new Date() });
+      await userRef.update({ lastLoginAt: new Date(), ...(role === 'admin' ? { role } : {}) });
     }
 
     if (!role) {
