@@ -5,16 +5,33 @@ import Link from 'next/link';
 import { PageLayout } from '@/components/layout/page-layout';
 import { categories, type PortfolioCategory } from '@/data/portfolio';
 import { useContent } from '@/hooks/use-content';
+import { Skeleton, LoadingRegion } from '@/components/ui/skeleton';
 
 interface PortfolioProject {
   id: string;
   slug: string;
   name: string;
   description: string;
-  category: string;
+  category?: string;
+  /** What the API sends for Firestore projects; `category` is the static fallback's. */
+  categories?: string[];
   tags: string[];
   thumbnail: string;
   industry: string;
+}
+
+/**
+ * A project's categories, whichever field it carries. The filters compared
+ * `category` alone, which Firestore projects never have — so every filter but
+ * "All" showed (0) and an empty grid.
+ */
+function categoryLabel(id: string | undefined): string {
+  return categories.find(c => c.id === id)?.label ?? id ?? '';
+}
+
+function categoriesOf(p: PortfolioProject): string[] {
+  if (p.categories && p.categories.length > 0) return p.categories;
+  return p.category ? [p.category] : [];
 }
 
 // Static fallback portfolio data
@@ -64,7 +81,7 @@ export default function WorkPage() {
 
   const filteredProjects = activeCategory === 'all'
     ? projects
-    : projects.filter(p => p.category === activeCategory);
+    : projects.filter(p => categoriesOf(p).includes(activeCategory));
 
   return (
     <PageLayout
@@ -89,7 +106,7 @@ export default function WorkPage() {
                 {cat.label}
                 {cat.id !== 'all' && (
                   <span className="ml-1 sm:ml-2 text-[10px] sm:text-xs opacity-60">
-                    ({projects.filter(p => p.category === cat.id).length})
+                    ({projects.filter(p => categoriesOf(p).includes(cat.id)).length})
                   </span>
                 )}
               </button>
@@ -98,9 +115,25 @@ export default function WorkPage() {
 
           {/* Loading State */}
           {loading ? (
-            <div className="flex justify-center py-16">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-accent"></div>
-            </div>
+            <LoadingRegion
+              label="Loading projects"
+              className="flex flex-col gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-6 lg:gap-8"
+            >
+              {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} className="bg-white rounded-2xl overflow-hidden shadow-lg flex flex-row sm:flex-col">
+                  <Skeleton className="w-1/3 min-w-[120px] sm:w-full h-28 sm:h-48 rounded-none" />
+                  <div className="flex-1 p-4 sm:p-6 space-y-3">
+                    <Skeleton className="h-5 w-2/3" />
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-4/5" />
+                    <div className="flex gap-2 pt-1">
+                      <Skeleton className="h-5 w-14 rounded-full" />
+                      <Skeleton className="h-5 w-16 rounded-full" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </LoadingRegion>
           ) : (
             <>
               {/* Projects Grid - Horizontal on mobile, vertical cards on larger screens */}
@@ -121,7 +154,7 @@ export default function WorkPage() {
                       {/* Category badge - hidden on mobile, visible on sm+ */}
                       <div className="hidden sm:block absolute bottom-4 left-4">
                         <span className="px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wide shadow-lg bg-accent text-white">
-                          {project.category}
+                          {categoryLabel(categoriesOf(project)[0])}
                         </span>
                       </div>
                     </div>
@@ -130,7 +163,7 @@ export default function WorkPage() {
                     <div className="flex-1 p-4 sm:p-6 flex flex-col justify-center sm:justify-start">
                       {/* Category badge - visible on mobile only */}
                       <span className="sm:hidden px-2 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide bg-accent text-white self-start mb-2">
-                        {project.category}
+                        {categoryLabel(categoriesOf(project)[0])}
                       </span>
 
                       <h3 className="font-bold text-base sm:text-xl text-gray-900 group-hover:text-accent transition-colors mb-1 sm:mb-2">
@@ -198,7 +231,7 @@ export default function WorkPage() {
           {/* Stats */}
           <div className="mt-10 sm:mt-16 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-6">
             <div className="text-center p-4 sm:p-6 bg-surface rounded-xl">
-              <div className="text-2xl sm:text-3xl font-bold text-accent mb-1">{projects.length}+</div>
+              <div className="text-2xl sm:text-3xl font-bold text-accent mb-1">{loading ? <Skeleton className="h-8 w-12 mx-auto bg-accent/20" /> : `${projects.length}+`}</div>
               <div className="text-foreground/60 text-xs sm:text-sm">Projects Completed</div>
             </div>
             <div className="text-center p-4 sm:p-6 bg-surface rounded-xl">

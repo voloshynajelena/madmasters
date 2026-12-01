@@ -21,7 +21,10 @@ export function PageLayout({
   bgColor = '#e8e8e8',
 }: PageLayoutProps) {
   return (
-    <div className="min-h-screen" style={{ backgroundColor: bgColor }}>
+    // Inner pages are designed on a light canvas (`bgColor`, white cards), so
+    // the theme tokens are pinned to light here. Without this, a visitor whose
+    // OS is in dark mode got near-white `text-foreground` on #e8e8e8.
+    <div className="light min-h-screen text-foreground" style={{ backgroundColor: bgColor }}>
       <Header locale={locale} />
 
       {/* Hero Section */}

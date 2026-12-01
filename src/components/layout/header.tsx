@@ -58,11 +58,14 @@ export function Header({ locale }: HeaderProps) {
         />
       </Link>
 
-      {/* Hamburger Menu Input (hidden) */}
+      {/* Hamburger toggle. Visually hidden rather than display:none, so it can
+          be reached with Tab and toggled with Space; the label is the visual. */}
       <input
         id="hamburger"
-        className="hamburger hidden"
+        className="hamburger sr-only peer"
         type="checkbox"
+        aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+        aria-expanded={isMenuOpen}
         checked={isMenuOpen}
         onChange={(e) => setIsMenuOpen(e.target.checked)}
       />
@@ -70,7 +73,8 @@ export function Header({ locale }: HeaderProps) {
       {/* Hamburger Label */}
       <label
         htmlFor="hamburger"
-        className="hamburger cursor-pointer absolute block z-[9999] h-5 w-[30px] top-[30px] right-4 sm:top-[78px] sm:right-[calc(4vw+12px)]"
+        aria-hidden="true"
+        className="hamburger cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-accent absolute block z-[9999] h-5 w-[30px] top-[30px] right-4 sm:top-[78px] sm:right-[calc(4vw+12px)]"
       >
         <i
           className="absolute w-full pointer-events-auto"

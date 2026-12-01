@@ -22,7 +22,7 @@ export function HeroVideo({
   const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [isMobileOrTablet, setIsMobileOrTablet] = useState(false);
+  const [isDataConstrained, setIsDataConstrained] = useState(false);
 
   // Check reduced motion preference
   useEffect(() => {
@@ -34,19 +34,24 @@ export function HeroVideo({
     return () => mq.removeEventListener('change', handler);
   }, []);
 
-  // Always show video on all devices (including mobile)
+  // Video plays on every device, mobile included — except when the visitor
+  // asked to save data or is on a 2G/3G link: the hero file is ~10 MB.
   useEffect(() => {
-    setIsMobileOrTablet(false);
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    const constrained = Boolean(connection?.saveData) || /(^|-)(2g|3g)$/.test(connection?.effectiveType ?? '');
+    setIsDataConstrained(constrained);
   }, []);
 
   // Conditional video loading
   useEffect(() => {
-    if (!prefersReducedMotion && !isMobileOrTablet) {
+    if (!prefersReducedMotion && !isDataConstrained) {
       // Small delay to prioritize LCP
       const timer = setTimeout(() => setShouldLoadVideo(true), priority ? 50 : 500);
       return () => clearTimeout(timer);
     }
-  }, [prefersReducedMotion, isMobileOrTablet, priority]);
+  }, [prefersReducedMotion, isDataConstrained, priority]);
 
   // Handle video load and autoplay
   useEffect(() => {
@@ -73,8 +78,8 @@ export function HeroVideo({
     };
   }, [shouldLoadVideo]);
 
-  // Show static poster for reduced motion, mobile, or while loading
-  const showPoster = prefersReducedMotion || isMobileOrTablet || !videoLoaded;
+  // Show static poster for reduced motion, constrained data, or while loading
+  const showPoster = prefersReducedMotion || isDataConstrained || !videoLoaded;
 
   return (
     <div className={cn('absolute inset-0 overflow-hidden', className)}>
@@ -82,7 +87,7 @@ export function HeroVideo({
       <div
         className={cn(
           'absolute inset-0 bg-cover bg-center bg-no-repeat transition-opacity duration-500 bg-primary',
-          videoLoaded && !prefersReducedMotion && !isMobileOrTablet
+          videoLoaded && !prefersReducedMotion && !isDataConstrained
             ? 'opacity-0'
             : 'opacity-100'
         )}

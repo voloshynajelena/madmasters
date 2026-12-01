@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { getDictionary } from '@/i18n/dictionaries';
 import { PageLayout } from '@/components/layout/page-layout';
+import { Honeypot, honeypotValue } from '@/components/ui/honeypot';
 
 type ProjectType = 'landing' | 'corporate' | 'ecommerce' | 'webapp';
 type DesignOption = 'template' | 'custom' | 'premium';
@@ -39,6 +40,7 @@ export default function CalculatorPage() {
   const [showLeadForm, setShowLeadForm] = useState(false);
   const [leadForm, setLeadForm] = useState({ name: '', email: '', phone: '', message: '' });
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   const toggleFeature = (featureId: string) => {
@@ -64,6 +66,7 @@ export default function CalculatorPage() {
     if (!leadForm.name || !leadForm.email) return;
 
     setSubmitting(true);
+    setSubmitError(null);
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
@@ -84,14 +87,17 @@ export default function CalculatorPage() {
           },
           locale: 'en',
           page: '/calculator',
+          website: honeypotValue(e),
         }),
       });
 
-      if (res.ok) {
-        setSubmitted(true);
-      }
+      // A failed request used to do nothing at all: the button re-enabled
+      // and the visitor was left guessing whether the quote went out.
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setSubmitted(true);
     } catch (err) {
       console.error(err);
+      setSubmitError('Could not send your request. Please try again or email us.');
     } finally {
       setSubmitting(false);
     }
@@ -233,10 +239,12 @@ export default function CalculatorPage() {
                   )}
 
                   {showLeadForm && !submitted && (
-                    <form onSubmit={handleSubmitLead} className="space-y-3">
+                    <form onSubmit={handleSubmitLead} className="relative space-y-3">
+                      <Honeypot />
                       <input
                         type="text"
                         placeholder="Your name *"
+                        aria-label="Your name"
                         value={leadForm.name}
                         onChange={(e) => setLeadForm((p) => ({ ...p, name: e.target.value }))}
                         className="w-full px-3 py-2 rounded bg-white/10 border border-white/20 text-white placeholder-white/50 focus:border-white focus:outline-none text-sm"
@@ -245,6 +253,7 @@ export default function CalculatorPage() {
                       <input
                         type="email"
                         placeholder="Email *"
+                        aria-label="Email"
                         value={leadForm.email}
                         onChange={(e) => setLeadForm((p) => ({ ...p, email: e.target.value }))}
                         className="w-full px-3 py-2 rounded bg-white/10 border border-white/20 text-white placeholder-white/50 focus:border-white focus:outline-none text-sm"
@@ -253,16 +262,21 @@ export default function CalculatorPage() {
                       <input
                         type="tel"
                         placeholder="Phone (optional)"
+                        aria-label="Phone (optional)"
                         value={leadForm.phone}
                         onChange={(e) => setLeadForm((p) => ({ ...p, phone: e.target.value }))}
                         className="w-full px-3 py-2 rounded bg-white/10 border border-white/20 text-white placeholder-white/50 focus:border-white focus:outline-none text-sm"
                       />
                       <textarea
                         placeholder="Any additional details..."
+                        aria-label="Any additional details"
                         value={leadForm.message}
                         onChange={(e) => setLeadForm((p) => ({ ...p, message: e.target.value }))}
                         className="w-full px-3 py-2 rounded bg-white/10 border border-white/20 text-white placeholder-white/50 focus:border-white focus:outline-none text-sm h-20"
                       />
+                      {submitError && (
+                        <p role="alert" className="text-sm text-red-300">{submitError}</p>
+                      )}
                       <button
                         type="submit"
                         disabled={submitting}

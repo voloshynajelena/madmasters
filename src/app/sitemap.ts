@@ -11,7 +11,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/contact',
     '/calculator',
     '/brief',
-    '/fresh',
   ];
 
   const routes: MetadataRoute.Sitemap = [];

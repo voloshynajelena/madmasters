@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { getDictionary } from '@/i18n/dictionaries';
 import { PageLayout } from '@/components/layout/page-layout';
 import { useContent } from '@/hooks/use-content';
+import { Honeypot, honeypotValue } from '@/components/ui/honeypot';
 
 interface SocialLink {
   id: string;
@@ -27,6 +28,7 @@ export default function ContactPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/api/social-links')
@@ -38,6 +40,7 @@ export default function ContactPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
       const res = await fetch('/api/orders', {
@@ -51,6 +54,7 @@ export default function ContactPage() {
           subject: formData.subject || undefined,
           message: formData.message,
           page: '/contact',
+          website: honeypotValue(e),
         }),
       });
 
@@ -61,7 +65,7 @@ export default function ContactPage() {
       setSubmitted(true);
     } catch (error) {
       console.error('Form submission error:', error);
-      alert('Failed to send message. Please try again.');
+      setSubmitError('Failed to send message. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -153,11 +157,13 @@ export default function ContactPage() {
                     <p className="text-green-700 text-sm sm:text-base">Your message has been sent. We'll get back to you soon.</p>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
+                  <form onSubmit={handleSubmit} className="relative space-y-3 sm:space-y-4">
+                    <Honeypot />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                       <input
                         type="text"
                         placeholder="Name *"
+                        aria-label="Name"
                         required
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -166,6 +172,7 @@ export default function ContactPage() {
                       <input
                         type="tel"
                         placeholder="Phone"
+                        aria-label="Phone"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-accent bg-white text-gray-900 text-sm sm:text-base"
@@ -174,6 +181,7 @@ export default function ContactPage() {
                     <input
                       type="email"
                       placeholder="Email *"
+                        aria-label="Email"
                       required
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -182,18 +190,23 @@ export default function ContactPage() {
                     <input
                       type="text"
                       placeholder="Subject"
+                        aria-label="Subject"
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                       className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-accent bg-white text-gray-900 text-sm sm:text-base"
                     />
                     <textarea
                       placeholder="Your message *"
+                        aria-label="Your message"
                       required
                       rows={4}
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       className="w-full px-3 sm:px-4 py-2.5 sm:py-3 border border-gray-300 rounded-lg focus:outline-none focus:border-accent bg-white resize-none text-gray-900 text-sm sm:text-base"
                     />
+                    {submitError && (
+                      <p role="alert" className="text-sm text-red-600">{submitError}</p>
+                    )}
                     <button
                       type="submit"
                       disabled={isSubmitting}
