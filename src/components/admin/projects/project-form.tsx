@@ -22,6 +22,16 @@ type RiskSeverity = 'low' | 'medium' | 'high' | 'critical';
 type RiskStatus = 'open' | 'planned' | 'mitigated' | 'accepted';
 type CostPeriod = 'monthly' | 'yearly' | 'one-off' | 'usage';
 type RegistrationKind = 'domain' | 'developer-account' | 'app-store' | 'service' | 'trademark' | 'other';
+type AccessMethod = 'google' | 'apple' | 'github' | 'email' | 'sso';
+
+const ACCESS_METHODS: AccessMethod[] = ['google', 'apple', 'github', 'email', 'sso'];
+const ACCESS_METHOD_LABELS: Record<AccessMethod, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  github: 'GitHub',
+  email: 'Email & password',
+  sso: 'SSO',
+};
 
 const RISK_AREAS: RiskArea[] = ['security', 'privacy', 'reliability', 'cost', 'compliance', 'maintenance', 'performance', 'vendor'];
 const RISK_SEVERITIES: RiskSeverity[] = ['low', 'medium', 'high', 'critical'];
@@ -106,6 +116,14 @@ interface ProjectFormData {
     dataEncryption: string;
     complianceNotes: string;
   };
+  /// Hints for the sign-in screen. There is no password field and there must
+  /// not be one — see `ProjectAccess`.
+  access: {
+    account: string;
+    methods: AccessMethod[];
+    vault: string;
+    notes: string;
+  };
   documentation: {
     envVarsTemplate: string;
     databaseSchema: string;
@@ -184,6 +202,12 @@ const defaultFormData: ProjectFormData = {
     dataEncryption: '',
     complianceNotes: '',
   },
+  access: {
+    account: '',
+    methods: [] as AccessMethod[],
+    vault: '',
+    notes: '',
+  },
   documentation: {
     envVarsTemplate: '## Environment Variables\n\n```bash\n# apps/api/.env.example\nDATABASE_URL=\nAPI_KEY=\n\n# apps/web/.env.example\nNEXT_PUBLIC_API_URL=\n```',
     databaseSchema: '## Database Schema\n\nDescribe the database structure, relationships, and any ERD links.',
@@ -233,6 +257,7 @@ export function ProjectForm({ initialData, mode }: Props) {
     instructions: { ...defaultFormData.instructions, ...initialData?.instructions },
     operations: { ...defaultFormData.operations, ...initialData?.operations },
     security: { ...defaultFormData.security, ...initialData?.security },
+    access: { ...defaultFormData.access, ...initialData?.access },
     documentation: { ...defaultFormData.documentation, ...initialData?.documentation },
     portfolio: { ...defaultFormData.portfolio, ...initialData?.portfolio },
   });
@@ -1913,6 +1938,81 @@ export function ProjectForm({ initialData, mode }: Props) {
       {/* Security Tab */}
       {activeTab === 'security' && (
         <div className={sectionClass}>
+          {/* Sign-in hints sit above the security fields because this is the
+              part somebody opens the page for. It is the same data the
+              dashboard tile shows behind its info icon — one record, two
+              places to read it. */}
+          <div className="pb-6 border-b border-white/10 space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold text-white">How to sign in</h2>
+              <p className="mt-1 text-sm text-white/50">
+                Which account and which button — the two things actually forgotten at a sign-in
+                screen. Name where the password is kept; never type the password itself.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className={labelClass}>Account</label>
+                <input
+                  type="text"
+                  value={formData.access.account}
+                  onChange={e => setFormData(prev => ({ ...prev, access: { ...prev.access, account: e.target.value } }))}
+                  className={inputClass}
+                  placeholder="you@example.com"
+                />
+              </div>
+              <div>
+                <label className={labelClass}>Password lives in</label>
+                <input
+                  type="text"
+                  value={formData.access.vault}
+                  onChange={e => setFormData(prev => ({ ...prev, access: { ...prev.access, vault: e.target.value } }))}
+                  className={inputClass}
+                  placeholder="1Password → Librora admin"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>Sign in with</label>
+              <div className="flex flex-wrap gap-2">
+                {ACCESS_METHODS.map(m => (
+                  <label
+                    key={m}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 border border-white/10 cursor-pointer text-sm text-white"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={formData.access.methods.includes(m)}
+                      onChange={() => setFormData(prev => ({
+                        ...prev,
+                        access: {
+                          ...prev.access,
+                          methods: prev.access.methods.includes(m)
+                            ? prev.access.methods.filter(x => x !== m)
+                            : [...prev.access.methods, m],
+                        },
+                      }))}
+                      className="accent-[#ff6b35]"
+                    />
+                    {ACCESS_METHOD_LABELS[m]}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>Notes</label>
+              <textarea
+                value={formData.access.notes}
+                onChange={e => setFormData(prev => ({ ...prev, access: { ...prev.access, notes: e.target.value } }))}
+                className={`${inputClass} h-20`}
+                placeholder="Second factor goes to the phone. The test account is reader-only."
+              />
+            </div>
+          </div>
+
           <h2 className="text-lg font-semibold text-white">Security</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

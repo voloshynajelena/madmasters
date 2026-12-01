@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { getAdminAuth, getAdminDb } from '@/lib/firebase/admin';
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 
 async function verifyAdmin() {
   const cookieStore = cookies();
@@ -87,6 +87,16 @@ const costSchema = z.object({
   period: z.enum(['monthly', 'yearly', 'one-off', 'usage']),
   renewsOn: z.string().optional(),
   url: z.string().optional(),
+  notes: z.string().optional(),
+});
+
+// Hints for the sign-in screen, never the secret itself. There is no password
+// field here on purpose: this collection is readable by every admin and backed
+// up with the rest of Firestore, which is not where a password belongs.
+const accessSchema = z.object({
+  account: z.string().optional(),
+  methods: z.array(z.enum(['google', 'apple', 'github', 'email', 'sso'])).optional(),
+  vault: z.string().optional(),
   notes: z.string().optional(),
 });
 
@@ -185,6 +195,7 @@ const projectUpdateSchema = z.object({
   instructions: instructionsSchema.optional(),
   operations: operationsSchema.optional(),
   security: securitySchema.nullable(),
+  access: accessSchema.optional(),
   startDate: z.string().optional().nullable(),
   endDate: z.string().optional().nullable(),
 });
@@ -428,6 +439,30 @@ export async function PATCH(
         updatedAt: now,
         updatedBy: user.email || user.uid,
         activityLog: [...(existingData.activityLog || []), activityEntry],
+      });
+    }
+
+    // Sign-in hints, patched on their own from the dashboard tiles. Validated
+    // rather than written straight through, because this is the one field a
+    // caller might try to put a password in and the schema is what says there
+    // is no field for one.
+    if ('access' in body) {
+      const parsed = accessSchema.safeParse(body.access ?? {});
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: 'Invalid access hints', detail: parsed.error.issues },
+          { status: 400 }
+        );
+      }
+      // Firestore rejects an explicit `undefined`, and an empty hint should
+      // clear the field rather than store a husk of empty keys.
+      const access = Object.fromEntries(
+        Object.entries(parsed.data).filter(([, v]) => v !== undefined && v !== '')
+      );
+      await docRef.update({
+        access: Object.keys(access).length ? access : FieldValue.delete(),
+        updatedAt: now,
+        updatedBy: user.email || user.uid,
       });
     }
 

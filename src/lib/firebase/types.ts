@@ -436,6 +436,46 @@ export interface ProjectCost {
   notes?: string;
 }
 
+export type AccessMethod = 'google' | 'apple' | 'github' | 'email' | 'sso';
+
+export const ACCESS_METHOD_LABELS: Record<AccessMethod, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  github: 'GitHub',
+  email: 'Email & password',
+  sso: 'SSO',
+};
+
+/**
+ * How to get into a project — and deliberately never the secret itself.
+ *
+ * The thing actually forgotten at the sign-in screen is not the password. The
+ * password is in the password manager. What is forgotten is *which of the four
+ * buttons* was used two years ago, and which of three accounts it was: press
+ * "Continue with Google" on an account that was made with an email and you get
+ * a second, empty account rather than an error.
+ *
+ * So `methods` is the field that earns this section, and it is a checkbox list
+ * rather than one value because several can be true at once.
+ *
+ * `vault` says where the password lives — "1Password → Librora admin". A
+ * pointer, not the thing pointed at. There is no password field here and there
+ * should never be one: this collection is readable by every admin user, is
+ * backed up with the rest of Firestore, and is not an encrypted store. Writing
+ * a real password into `notes` would be the same mistake with extra steps.
+ */
+export interface ProjectAccess {
+  /// Which account opens it. An identifier, not a secret.
+  account?: string;
+  /// Which sign-in buttons actually work.
+  methods?: AccessMethod[];
+  /// Where the password is kept — a locator like "1Password → Librora admin".
+  vault?: string;
+  /// Anything else worth knowing at the sign-in screen: a test account, which
+  /// role it has, where the second factor arrives.
+  notes?: string;
+}
+
 export type RegistrationKind =
   | 'domain' | 'developer-account' | 'app-store' | 'service' | 'trademark' | 'other';
 
@@ -619,6 +659,8 @@ export interface Project {
   // Operations & Security
   operations: ProjectOperations;
   security?: ProjectSecurity;
+  /// How to sign in. Hints only — see `ProjectAccess`.
+  access?: ProjectAccess;
 
   // Dates
   startDate?: Timestamp;
@@ -658,6 +700,7 @@ export interface ProjectInput {
   instructions: ProjectInstructions;
   operations: ProjectOperations;
   security?: ProjectSecurity;
+  access?: ProjectAccess;
   startDate?: string; // ISO string for form input
   endDate?: string;
 }

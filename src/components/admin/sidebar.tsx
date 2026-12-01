@@ -10,12 +10,20 @@ interface AdminSidebarProps {
   user: { email?: string };
 }
 
+/**
+ * Four items used to describe two things.
+ *
+ * "Portfolio" was a legacy collection whose fifteen client sites are hidden
+ * and whose two visible entries were already duplicated in the knowledge
+ * base — the public site had long since started reading `projects` first and
+ * treating that collection as a fallback. "Case Studies" held nothing at all.
+ * Both are gone from the menu; `/admin/portfolio` still answers for anyone
+ * holding an old link.
+ */
 const navItems = [
   { href: '/admin', label: 'Dashboard', icon: DashboardIcon },
-  { href: '/admin/portfolio', label: 'Portfolio', icon: PortfolioIcon },
+  { href: '/admin/projects', label: 'Projects', icon: ProjectsKBIcon },
   { href: '/admin/portfolios', label: 'My Portfolios', icon: MyPortfoliosIcon },
-  { href: '/admin/case-studies', label: 'Case Studies', icon: CaseStudiesIcon },
-  { href: '/admin/projects', label: 'Projects KB', icon: ProjectsKBIcon },
   { href: '/admin/messages', label: 'Messages', icon: MessagesIcon },
   { href: '/admin/orders', label: 'Orders', icon: OrdersIcon },
   { href: '/admin/content', label: 'Content', icon: ContentIcon },
@@ -28,8 +36,9 @@ const navItems = [
  * Whether a nav item is the one being looked at.
  *
  * A plain `startsWith` lights up two items at once as soon as one route is a
- * prefix of another, which `/admin/portfolio` and `/admin/portfolios` are. The
- * boundary check is what keeps "Portfolio" dark while "My Portfolios" is open.
+ * prefix of another. Nothing in the current menu collides, but `/admin` is a
+ * prefix of every item in it, and the boundary check is what stops Dashboard
+ * glowing on every page.
  */
 function isActiveHref(pathname: string, href: string): boolean {
   if (pathname === href) return true;
@@ -224,13 +233,6 @@ function DashboardIcon({ className }: { className?: string }) {
   );
 }
 
-function CaseStudiesIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-    </svg>
-  );
-}
 
 function OrdersIcon({ className }: { className?: string }) {
   return (
@@ -272,13 +274,6 @@ function ExternalLinkIcon({ className }: { className?: string }) {
   );
 }
 
-function PortfolioIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-    </svg>
-  );
-}
 
 function SocialLinksIcon({ className }: { className?: string }) {
   return (

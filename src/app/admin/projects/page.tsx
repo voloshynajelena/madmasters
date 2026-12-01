@@ -20,9 +20,23 @@ interface Project {
     database: { name: string };
   };
   updatedAt: string;
+  /// What it is made of. The one thing that genuinely tells two rows apart:
+  /// "web app and a Chrome extension" is not something the name says.
+  components?: Array<{ kind: string; name: string }>;
+  /// Sign-in hints — see `ProjectAccess`. Hints only; no password field
+  /// exists anywhere in this shape.
+  access?: {
+    account?: string;
+    methods?: string[];
+    vault?: string;
+    notes?: string;
+  };
   portfolio?: {
     published: boolean;
+    hidden?: boolean;
     showOnHomepage?: boolean;
+    thumbnail?: string;
+    liveUrl?: string;
     isLegacy?: boolean; // True if info comes from legacy portfolio collection (needs sync)
   };
 }
@@ -43,6 +57,61 @@ const STATUS_COLORS: Record<string, string> = {
   archived: 'bg-gray-500/20 text-gray-600 dark:text-gray-400',
   completed: 'bg-purple-500/20 text-purple-600 dark:text-purple-400',
 };
+
+/** Short enough to sit in a badge; the full name is the tooltip. */
+const COMPONENT_GLYPHS: Record<string, string> = {
+  web: 'Web',
+  'mobile-ios': 'iOS',
+  'mobile-android': 'Android',
+  'mobile-cross': 'Mobile',
+  'ios-widget': 'Widget',
+  'ios-live-activity': 'Live',
+  watch: 'Watch',
+  'browser-extension': 'Ext',
+  api: 'API',
+  functions: 'Fn',
+  cli: 'CLI',
+  desktop: 'Desktop',
+  bot: 'Bot',
+  infra: 'Infra',
+};
+
+const ACCESS_METHOD_LABELS: Record<string, string> = {
+  google: 'Google',
+  apple: 'Apple',
+  github: 'GitHub',
+  email: 'Email & password',
+  sso: 'SSO',
+};
+
+/** The logo if there is one, initials if there is not — never a broken frame. */
+function Logo({ name, src }: { name: string; src?: string }) {
+  if (src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" className="w-8 h-8 rounded object-contain bg-white/5 shrink-0" />;
+  }
+  const initials = name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  return (
+    <span className="w-8 h-8 rounded grid place-items-center bg-surface-muted text-text-muted text-xs font-semibold shrink-0">
+      {initials}
+    </span>
+  );
+}
+
+/** Whether a sign-in hint exists, and which buttons it names. Never a secret. */
+function AccessCell({ access }: { access?: { account?: string; methods?: string[]; vault?: string; notes?: string } }) {
+  const methods = access?.methods ?? [];
+  const has = Boolean(access?.account || methods.length || access?.vault || access?.notes);
+  if (!has) return <span className="text-text-muted text-sm">—</span>;
+  return (
+    <div className="text-xs" title={[access?.account, access?.vault].filter(Boolean).join(' · ')}>
+      {access?.account && <div className="text-foreground truncate max-w-[12rem]">{access.account}</div>}
+      {methods.length > 0 && (
+        <div className="text-text-muted">{methods.map(m => ACCESS_METHOD_LABELS[m] ?? m).join(' · ')}</div>
+      )}
+    </div>
+  );
+}
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -359,13 +428,13 @@ export default function ProjectsPage() {
           <table className="w-full">
             <thead className="bg-surface-muted">
               <tr>
+                {/* Four columns, not eight. A column earns its place by being
+                    something you scan or sort the list by; stack, status,
+                    owner and "updated" are things you look up once you have
+                    already found the project, and they live on its page. */}
                 <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Project</th>
-                <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Client</th>
-                <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Stack</th>
-                <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Status</th>
-                <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Portfolio</th>
-                <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Owner</th>
-                <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Updated</th>
+                <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Made of</th>
+                <th className="text-left px-4 py-3 text-text-muted text-sm font-medium">Access</th>
                 <th className="text-right px-4 py-3 text-text-muted text-sm font-medium">Actions</th>
               </tr>
             </thead>
@@ -373,83 +442,65 @@ export default function ProjectsPage() {
               {projects.map((project) => (
                 <tr key={project.id} className="hover:bg-surface-hover transition-colors">
                   <td className="px-4 py-3">
-                    <div>
-                      <Link href={`/admin/projects/${project.id}`} className="text-foreground font-medium hover:text-accent">
-                        {project.name}
-                      </Link>
-                      <p className="text-text-muted text-sm">{project.oneLiner}</p>
-                      {project.tags?.length > 0 && (
-                        <div className="flex gap-1 mt-1">
-                          {project.tags.slice(0, 3).map(tag => (
-                            <span key={tag} className="px-1.5 py-0.5 bg-surface-muted text-text-muted rounded text-xs">
-                              {tag}
-                            </span>
-                          ))}
-                          {project.tags.length > 3 && (
-                            <span className="text-text-muted text-xs">+{project.tags.length - 3}</span>
+                    <div className="flex items-start gap-3">
+                      <Logo name={project.name} src={project.portfolio?.thumbnail} />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            title={project.portfolio?.published ? 'Published' : 'Not published'}
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                              project.portfolio?.published && !project.portfolio?.hidden
+                                ? 'bg-emerald-500'
+                                : 'bg-text-muted/40'
+                            }`}
+                          />
+                          <Link href={`/admin/projects/${project.id}`} className="text-foreground font-medium hover:text-accent truncate">
+                            {project.name}
+                          </Link>
+                          {project.client && (
+                            <span className="text-text-muted text-xs truncate">· {project.client}</span>
                           )}
                         </div>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-foreground">{project.client || '-'}</td>
-                  <td className="px-4 py-3">
-                    <div className="text-xs text-text-muted space-y-0.5">
-                      <div className="flex items-center gap-1">
-                        <span>{getTechIcon(project.stack?.frontend?.name || '')}</span>
-                        {project.stack?.frontend?.name || 'TBD'}
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <span>{getTechIcon(project.stack?.backend?.name || '')}</span>
-                        {project.stack?.backend?.name || 'TBD'}
+                        <p className="text-text-muted text-sm line-clamp-1">{project.oneLiner}</p>
                       </div>
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex gap-1 flex-wrap">
-                      <span className={`inline-block px-2 py-1 rounded text-xs capitalize ${
-                        STATUS_COLORS[project.status] || 'bg-gray-500/20 text-gray-600 dark:text-gray-400'
-                      }`}>
-                        {project.status}
-                      </span>
-                      {project.type === 'internal' && (
-                        <span className="inline-block px-2 py-1 rounded text-xs bg-cyan-500/20 text-cyan-600 dark:text-cyan-400">
-                          Internal
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    {project.portfolio?.published ? (
-                      <Link
-                        href={`/admin/projects/${project.id}?tab=portfolio`}
-                        className="inline-block px-2 py-1 rounded text-xs bg-green-500/20 text-green-600 dark:text-green-400 hover:bg-green-500/30 transition-colors"
-                      >
-                        Edit Portfolio
-                      </Link>
-                    ) : project.portfolio?.isLegacy ? (
-                      <button
-                        onClick={() => handleSyncPortfolio(project.id)}
-                        disabled={syncing === project.id}
-                        className="inline-block px-2 py-1 rounded text-xs bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-500/30 transition-colors disabled:opacity-50"
-                      >
-                        {syncing === project.id ? 'Syncing...' : 'Import Legacy'}
-                      </button>
+                    {project.components?.length ? (
+                      <div className="flex flex-wrap gap-1 max-w-[16rem]">
+                        {project.components.slice(0, 5).map((c: { kind: string; name: string }, i: number) => (
+                          <span
+                            key={`${c.kind}-${i}`}
+                            title={c.name}
+                            className="px-1.5 py-0.5 rounded text-[10px] bg-surface-muted text-text-muted"
+                          >
+                            {COMPONENT_GLYPHS[c.kind] ?? c.kind}
+                          </span>
+                        ))}
+                        {project.components.length > 5 && (
+                          <span className="text-text-muted text-[10px] px-1">+{project.components.length - 5}</span>
+                        )}
+                      </div>
                     ) : (
-                      <Link
-                        href={`/admin/projects/${project.id}?tab=portfolio`}
-                        className="inline-block px-2 py-1 rounded text-xs bg-blue-500/20 text-blue-600 dark:text-blue-400 hover:bg-blue-500/30 transition-colors"
-                      >
-                        Add to Portfolio
-                      </Link>
+                      <span className="text-text-muted text-sm">—</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-foreground text-sm">{project.owner || '-'}</td>
-                  <td className="px-4 py-3 text-text-muted text-sm">
-                    {project.updatedAt ? new Date(project.updatedAt).toLocaleDateString() : '-'}
+                  <td className="px-4 py-3">
+                    <AccessCell access={project.access} />
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex gap-2 justify-end">
+                      {project.portfolio?.liveUrl && (
+                        <a
+                          href={project.portfolio.liveUrl}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          title="Open the live site"
+                          className="px-3 py-1 text-sm bg-surface-hover text-foreground rounded hover:bg-border transition-colors"
+                        >
+                          Open ↗
+                        </a>
+                      )}
                       <Link
                         href={`/admin/projects/${project.id}`}
                         className="px-3 py-1 text-sm bg-surface-hover text-foreground rounded hover:bg-border transition-colors"
@@ -462,13 +513,6 @@ export default function ProjectsPage() {
                         title="Export as JSON"
                       >
                         JSON
-                      </button>
-                      <button
-                        onClick={() => handleExport('single', project.id, 'xlsx')}
-                        className="px-2 py-1 text-sm bg-blue-500/20 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-500/30 transition-colors"
-                        title="Export as Excel"
-                      >
-                        XLSX
                       </button>
                       <button
                         onClick={() => handleDelete(project.id, project.name)}

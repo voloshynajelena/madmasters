@@ -95,6 +95,16 @@ const costSchema = z.object({
   notes: z.string().optional(),
 });
 
+// Hints for the sign-in screen, never the secret itself. There is no password
+// field here on purpose: this collection is readable by every admin and backed
+// up with the rest of Firestore, which is not where a password belongs.
+const accessSchema = z.object({
+  account: z.string().optional(),
+  methods: z.array(z.enum(['google', 'apple', 'github', 'email', 'sso'])).optional(),
+  vault: z.string().optional(),
+  notes: z.string().optional(),
+});
+
 const registrationSchema = z.object({
   kind: z.enum(['domain', 'developer-account', 'app-store', 'service', 'trademark', 'other']),
   name: z.string(),
@@ -194,6 +204,7 @@ const projectSchema = z.object({
   instructions: instructionsSchema,
   operations: operationsSchema,
   security: securitySchema,
+  access: accessSchema.optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
 });
