@@ -91,6 +91,7 @@ const costSchema = z.object({
   currency: z.string().optional(),
   period: z.enum(['monthly', 'yearly', 'one-off', 'usage']),
   renewsOn: z.string().optional(),
+  url: z.string().optional(),
   notes: z.string().optional(),
 });
 

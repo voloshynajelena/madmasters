@@ -428,6 +428,11 @@ export interface ProjectCost {
   currency?: string;
   period: CostPeriod;
   renewsOn?: string;
+  /// Where this line is actually read in the provider's console — the billing
+  /// page, not the marketing page. A figure with no link is a claim nobody can
+  /// check, and the fifteen lines here with no amount at all are fifteen tabs
+  /// somebody has to go and find before they can fill one in.
+  url?: string;
   notes?: string;
 }
 

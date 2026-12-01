@@ -81,7 +81,7 @@ interface ProjectFormData {
   }>;
   decisions?: Array<{ title: string; choice: string; rationale: string; alternatives?: string; tradeoffs?: string; date?: string }>;
   risks?: Array<{ title: string; area: RiskArea; severity: RiskSeverity; detail: string; mitigation?: string; status: RiskStatus }>;
-  costs?: Array<{ item: string; provider?: string; plan?: string; amount?: number | null; currency?: string; period: CostPeriod; renewsOn?: string; notes?: string }>;
+  costs?: Array<{ item: string; provider?: string; plan?: string; amount?: number | null; currency?: string; period: CostPeriod; renewsOn?: string; url?: string; notes?: string }>;
   registrations?: Array<{ kind: RegistrationKind; name: string; registrar?: string; accountEmail?: string; registeredOn?: string; expiresOn?: string; autoRenew?: boolean; url?: string; notes?: string }>;
   environments: Array<{ type: EnvironmentType; url: string; notes: string }>;
   links: Array<{ type: LinkType; label: string; url: string; notes: string }>;
@@ -1445,6 +1445,20 @@ export function ProjectForm({ initialData, mode }: Props) {
                   <div><label className={labelClass}>Item</label>
                     <input className={inputClass} value={c.item} placeholder="Apple Developer"
                       onChange={e => updateRow('costs', i, 'item', e.target.value)} /></div>
+                  {/* Spans the row rather than taking a sixth of it: a billing
+                      URL is long, and a column that shows the first fifteen
+                      characters of one is worse than no column. */}
+                  <div className="md:col-span-6 md:order-last">
+                    <label className={labelClass}>
+                      Where to check it
+                      {c.url && (
+                        <a href={c.url} target="_blank" rel="noreferrer noopener"
+                          className="ml-2 font-normal text-white/50 hover:text-white underline">open ↗</a>
+                      )}
+                    </label>
+                    <input className={inputClass} value={c.url ?? ''}
+                      placeholder="https://vercel.com/<team>/~/settings/billing"
+                      onChange={e => updateRow('costs', i, 'url', e.target.value)} /></div>
                   <div><label className={labelClass}>Provider</label>
                     <input className={inputClass} value={c.provider ?? ''}
                       onChange={e => updateRow('costs', i, 'provider', e.target.value)} /></div>
@@ -1492,6 +1506,19 @@ export function ProjectForm({ initialData, mode }: Props) {
                       onChange={e => updateRow('registrations', i, 'kind', e.target.value)}>
                       {REGISTRATION_KINDS.map(a => <option key={a} value={a}>{a}</option>)}
                     </select></div>
+                  {/* `url` has been on the type since the beginning and had no
+                      field, so nothing could ever be put in it. */}
+                  <div className="md:col-span-6 md:order-last">
+                    <label className={labelClass}>
+                      Where to check it
+                      {r.url && (
+                        <a href={r.url} target="_blank" rel="noreferrer noopener"
+                          className="ml-2 font-normal text-white/50 hover:text-white underline">open ↗</a>
+                      )}
+                    </label>
+                    <input className={inputClass} value={r.url ?? ''}
+                      placeholder="https://www.name.com/account/domain"
+                      onChange={e => updateRow('registrations', i, 'url', e.target.value)} /></div>
                   <div><label className={labelClass}>Name</label>
                     <input className={inputClass} value={r.name} placeholder="librora.io"
                       onChange={e => updateRow('registrations', i, 'name', e.target.value)} /></div>
