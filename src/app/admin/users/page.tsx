@@ -7,7 +7,7 @@ interface User {
   id: string;
   email: string;
   displayName?: string;
-  role: 'admin' | 'editor' | 'copywriter';
+  role: 'admin' | 'editor' | 'copywriter' | null;
   createdAt: string | null;
   lastLoginAt: string | null;
 }
@@ -108,7 +108,7 @@ export default function UsersPage() {
       email: user.email,
       password: '',
       displayName: user.displayName || '',
-      role: user.role,
+      role: user.role ?? 'editor',
     });
     setShowForm(true);
   };
@@ -273,9 +273,11 @@ export default function UsersPage() {
                   </td>
                   <td className="px-4 py-3">
                     <span
-                      className={`inline-block px-2 py-1 rounded text-xs capitalize ${roleColors[user.role]}`}
+                      className={`inline-block px-2 py-1 rounded text-xs capitalize ${
+                        user.role ? roleColors[user.role] : 'bg-surface-hover text-text-muted'
+                      }`}
                     >
-                      {user.role}
+                      {user.role ?? 'No access'}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-text-muted text-sm">

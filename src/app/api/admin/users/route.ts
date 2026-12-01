@@ -29,7 +29,9 @@ export async function GET() {
         id: doc.id,
         email: data.email || '',
         displayName: data.displayName || null,
-        role: data.role || 'editor',
+        // Null for accounts without access (e.g. someone who signed up through
+        // the public Firebase API). Showing them as 'editor' hid that.
+        role: data.role || null,
         createdAt: data.createdAt?.toDate?.()?.toISOString() || null,
         lastLoginAt: data.lastLoginAt?.toDate?.()?.toISOString() || null,
       };
