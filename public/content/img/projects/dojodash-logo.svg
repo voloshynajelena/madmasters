@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DojoDash">
+  <!-- A medal, because it is already the app's own motif: `MedalGraphic` in
+       packages/ui is what a child sees when they earn one, and a club
+       management app is remembered by the reward rather than the register.
+
+       The blue is brandColors[5] from packages/ui/src/theme/colors.ts, so the
+       tile matches the product. The app's shipped icon.png is a blank blue
+       square — a placeholder, not a mark — so there was nothing to reuse. -->
+  <rect width="64" height="64" rx="15" fill="#1890ff"/>
+
+  <!-- Ribbons, drawn first so the disc overlaps them. -->
+  <path d="M19 9 L28 9 L34 30 L25 30 Z" fill="#ffffff" opacity=".45"/>
+  <path d="M45 9 L36 9 L30 30 L39 30 Z" fill="#ffffff" opacity=".65"/>
+
+  <circle cx="32" cy="40" r="14" fill="#ffffff"/>
+  <circle cx="32" cy="40" r="7.5" fill="#1890ff"/>
+</svg>

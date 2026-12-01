@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Company Portal">
+  <!-- An archway: the product is a portal, and a doorway is the one shape
+       that says so without a word on it.
+
+       The blue is #2196F3, the colour the app actually uses. The ground is
+       light rather than blue, which is a deliberate departure: DojoDash's
+       brand blue is #1890ff, and two blue squares at 56 pixels are one
+       square as far as recognition is concerned. Light ground, blue mark —
+       different at a glance, same palette up close. -->
+  <rect width="64" height="64" rx="15" fill="#f1f5f9"/>
+
+  <path
+    d="M15 53 V31 a17 17 0 0 1 34 0 V53"
+    fill="none"
+    stroke="#2196F3"
+    stroke-width="7"
+    stroke-linecap="round"
+  />
+  <!-- The one standing in the doorway: multi-tenant, but a person per tenant. -->
+  <rect x="28" y="37" width="8" height="16" rx="4" fill="#0f5fa8"/>
+</svg>
